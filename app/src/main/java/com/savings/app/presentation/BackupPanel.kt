@@ -1,0 +1,84 @@
+package com.savings.app.presentation
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import com.savings.app.SavingsApp
+import com.savings.app.core.formatMoney
+import com.savings.app.data.*
+import com.savings.app.designsystem.*
+import com.savings.app.notifications.Reminders
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
+    val context = LocalContext.current
+    val app = context.applicationContext as SavingsApp
+    val manager = remember { BackupManager(app) }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<Backup?>(null) }
+    val askNotify = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        scope.launch {
+            // Same as the Settings switch: a denied permission turns the reminder off.
+            if (!granted) app.preferences.setReminder(false)
+            Reminders.sync(app)
+            onRestored()
+        }
+    }
+
+    fun run(failure: String, block: suspend () -> Unit) {
+        busy = true; message = null
+        scope.launch {
+            try { block() }
+            catch (e: CancellationException) { throw e }
+            catch (e: IllegalArgumentException) { message = e.message }
+            catch (e: Exception) { message = failure }
+            finally { busy = false }
+        }
+    }
+
+    val create = rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
+        if (uri != null) run("Export failed. Try another location.") { manager.export(uri); message = "Backup saved." }
+    }
+    val open = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if (uri != null) run("Couldn’t read that file.") { pending = manager.read(uri) }
+    }
+
+    Panel {
+        Text("Backup and restore", style = MaterialTheme.typography.titleMedium)
+        Muted("The backup file is not encrypted. Keep it somewhere private.")
+        if (canExport) OutlinedButton({ create.launch("savings-backup-${LocalDate.now()}.json") }, enabled = !busy) { Text("Export backup") }
+        OutlinedButton({ open.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Restore from file") }
+        message?.let { Muted(it) }
+    }
+
+    pending?.let { b ->
+        Confirm("Restore this backup?",
+            "Exported ${b.exportedAt.take(10)}\n${b.plans.size} plans, " +
+                "${b.entries.count { it.status == com.savings.app.domain.DayStatus.SAVED }} saved days, " +
+                "${formatMoney(b.totalSaved)} saved.\n\nThis replaces all data now in the app. " +
+                "To keep it, go back and export it first.",
+            "Replace and restore",
+            {
+                run("Restore failed. Check your data and try again.") {
+                    manager.restore(b.copy(prefs = b.prefs.copy(onboarded = true)))
+                    message = "Backup restored."
+                    if (b.prefs.reminderOn && Build.VERSION.SDK_INT >= 33 &&
+                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else onRestored()
+                }
+            },
+            { pending = null })
+    }
+}

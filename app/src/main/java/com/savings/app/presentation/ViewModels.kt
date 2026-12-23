@@ -1,0 +1,22 @@
+package com.savings.app.presentation
+
+import androidx.lifecycle.*
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.*
+import com.savings.app.SavingsApp
+import com.savings.app.data.PreferencesRepository
+import com.savings.app.domain.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+class AppViewModel(private val repo: PreferencesRepository) : ViewModel() {
+    val preferences = repo.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun setTheme(mode: ThemeMode) { viewModelScope.launch { repo.setTheme(mode) } }
+    fun setReminder(on: Boolean) { viewModelScope.launch { repo.setReminder(on) } }
+    fun completeOnboarding() { viewModelScope.launch { repo.completeOnboarding() } }
+    companion object {
+        val Factory = viewModelFactory { initializer { AppViewModel((this[APPLICATION_KEY] as SavingsApp).preferences) } }
+    }
+}
+
+
