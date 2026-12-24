@@ -165,8 +165,6 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
 
     VaultHero(sum)
 
-    Timeline    error?.let { ErrorNote(it) }
-
     Timeline(plan, s.days, s.today)
 
     val statuses = s.days.map { SavingsEngine.statusOf(it, s.today, plan.pausedFromEpochDay) }
