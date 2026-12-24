@@ -8,6 +8,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import com.savings.app.domain.ColorTheme
 
 object Space { val xs = 4.dp; val s = 8.dp; val m = 16.dp; val gutter = 20.dp; val l = 24.dp; val xl = 40.dp }
 object Dimens { val button = 52.dp; val touch = 48.dp; val maxWidth = 600.dp; val hairline = 1.dp }
@@ -89,8 +90,36 @@ private val Corners = Shapes(
     large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp),
 )
 
+/** The colours that differ between themes; status, error and cream neutrals are shared. */
+private class Tone(val deep: Long, val mid: Long, val wash: Long, val soft: Long, val softMid: Long,
+                   val night: Long, val nightWash: Long, val muted: Long, val track: Long)
+
+private val ColorTheme.tone get() = when (this) {
+    ColorTheme.FOREST -> null
+    ColorTheme.OCEAN -> Tone(0xFF15354F, 0xFF3F657F, 0xFFDCE7EE, 0xFFA8C9E0, 0xFF8AAAC2, 0xFF14252F, 0xFF22333F, 0xFFB2C6D6, 0xFF385469)
+    ColorTheme.PLUM -> Tone(0xFF46213F, 0xFF7A4B70, 0xFFEEDFE9, 0xFFDDB3D2, 0xFFBE96B4, 0xFF2A1826, 0xFF39252F, 0xFFD3BCCD, 0xFF65465D)
+}
+
+/** Fixed preview colour for the Settings swatches. */
+val ColorTheme.swatch: Color get() = Color(tone?.deep ?: 0xFF17392C)
+
 @Composable
-fun UVaultTheme(dark: Boolean, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalVaultColors provides if (dark) DarkVault else LightVault) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, shapes = Corners, content = content)
+fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.FOREST, content: @Composable () -> Unit) {
+    val base = if (dark) Dark else Light
+    val baseVault = if (dark) DarkVault else LightVault
+    val t = color.tone
+    val scheme = if (t == null) base else base.copy(
+        primary = Color(if (dark) t.soft else t.deep),
+        primaryContainer = Color(if (dark) t.night else t.deep),
+        secondary = Color(if (dark) t.softMid else t.mid),
+        secondaryContainer = Color(if (dark) t.nightWash else t.wash),
+        onSecondaryContainer = Color(if (dark) t.wash else t.deep),
+    )
+    val vault = if (t == null) baseVault else baseVault.copy(
+        vault = Color(if (dark) t.night else t.deep), onVaultMuted = Color(t.muted),
+        vaultAccent = Color(t.soft), vaultTrack = Color(t.track),
+    )
+    CompositionLocalProvider(LocalVaultColors provides vault) {
+        MaterialTheme(colorScheme = scheme, typography = Type, shapes = Corners, content = content)
     }
+}

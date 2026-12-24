@@ -78,7 +78,7 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
             composable("history") { entry -> HistoryScreen(onBack = { back(entry) }) }
             composable("calendar") { CalendarScreen { nav.navigate("plans") } }
             composable("insights") { InsightsScreen { nav.navigate("plans") } }
-            composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder) }
+            composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder, vm::setColorTheme) }
         }
     }
 }

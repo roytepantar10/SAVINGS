@@ -6,7 +6,9 @@ enum class PlanType(val title: String) { FIXED("Fixed daily amount"), PROGRESSIV
 enum class DayStatus(val label: String) { SAVED("Saved"), PENDING("Pending"), MISSED("Missed"), UPCOMING("Upcoming") }
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
-data class UserPreferences(val theme: ThemeMode, val onboarded: Boolean, val reminderOn: Boolean, val reminderHour: Int, val reminderMinute: Int, val sound: Boolean = true, val vibrate: Boolean = true)
+enum class ColorTheme(val label: String) { FOREST("Forest"), OCEAN("Ocean"), PLUM("Plum") }
+
+data class UserPreferences(val theme: ThemeMode, val onboarded: Boolean, val reminderOn: Boolean, val reminderHour: Int, val reminderMinute: Int, val sound: Boolean = true, val vibrate: Boolean = true, val colorTheme: ColorTheme = ColorTheme.FOREST)
 
 enum class PlanStatus(val label: String) { ACTIVE("Active"), PAUSED("Paused"), COMPLETED("Completed"), CANCELLED("Cancelled") }
 

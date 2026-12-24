@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.savings.app.domain.ColorTheme
 import com.savings.app.domain.ThemeMode
 import com.savings.app.navigation.AppNavigation
 import com.savings.app.presentation.AppViewModel
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
             val app = applicationContext as SavingsApp
             val blocked by app.restoreBlocked.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
-            UVaultTheme(dark) {
+            UVaultTheme(dark, prefs?.colorTheme ?: ColorTheme.FOREST) {
                 if (!blocked) AppNavigation(prefs, vm)
                 else Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {
