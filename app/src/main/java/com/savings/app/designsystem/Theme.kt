@@ -68,21 +68,24 @@ private val Dark = darkColorScheme(
     errorContainer = Color(0xFF55261B), onErrorContainer = Color(0xFFFBDAD1),
 )
 
-/* Bundled Roboto Mono for all non-serif text, so bold and regular share one face. */
-private val Mono = FontFamily(
-    Font(R.font.roboto_mono_regular, FontWeight.Normal),
-    Font(R.font.roboto_mono_medium, FontWeight.Medium),
-    Font(R.font.roboto_mono_semibold, FontWeight.SemiBold),
-    Font(R.font.roboto_mono_bold, FontWeight.Bold),
+/* Bundled IBM Plex: Serif for headlines and money, Sans for bold text, Mono for normal text. */
+private val PlexSerif = FontFamily(Font(R.font.plex_serif_regular, FontWeight.Normal))
+private val PlexSans = FontFamily(
+    Font(R.font.plex_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plex_sans_bold, FontWeight.Bold),
+)
+private val PlexMono = FontFamily(
+    Font(R.font.plex_mono_regular, FontWeight.Normal),
+    Font(R.font.plex_mono_medium, FontWeight.Medium),
+    Font(R.font.plex_mono_bold, FontWeight.Bold),
 )
 
-/* Serif (the device's own) for headlines and money, Mono for everything else. */
 private fun serif(size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
-    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal, fontSize = size.sp,
+    fontFamily = PlexSerif, fontWeight = FontWeight.Normal, fontSize = size.sp,
     lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "lnum, tnum",
 )
 private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(
-    fontFamily = Mono, fontWeight = weight, fontSize = size.sp,
+    fontFamily = if (weight >= FontWeight.SemiBold) PlexSans else PlexMono, fontWeight = weight, fontSize = size.sp,
     lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "tnum",
 )
 
