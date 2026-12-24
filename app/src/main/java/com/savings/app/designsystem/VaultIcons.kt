@@ -16,6 +16,11 @@ object VaultIcons {
             strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
         ).build()
 
+    val Bell by lazy { icon("bell", "M6 17v-6a6 6 0 0 1 12 0v6 M4.5 17h15 M10 20h4") }
+    val Sound by lazy { icon("sound", "M4 9.5h4l5-4v13l-5-4H4z M16.5 9a4 4 0 0 1 0 6") }
+    val Vibrate by lazy { icon("vibrate", "M8.5 4.5h7v15h-7z M4.5 9v6 M19.5 9v6") }
+    val Taka by lazy { icon("taka", "M8 5.5a2 2 0 0 1 2 2V16a3 3 0 0 0 3 3c3 0 4.500-3 4.500-6h-2 M6.500 11h8") }
+    val Info by lazy { icon("info", "M12 4a8 8 0 1 0 .01 0 M12 11v5 M12 8h.01") }
     val Home by lazy { icon("home", "M4 5h16v14H4z M12 9a3 3 0 1 0 .01 0 M12 9V7.5 M7 19v2 M17 19v2") }
     val Calendar by lazy { icon("calendar", "M4 6h16v14H4z M4 10.5h16 M8.5 3.5v4 M15.5 3.5v4") }
     val Insights by lazy { icon("insights", "M4 20h16 M7 16v-5 M12 16V5 M17 16V9") }

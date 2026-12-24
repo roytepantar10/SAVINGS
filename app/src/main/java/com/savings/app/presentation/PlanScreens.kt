@@ -172,37 +172,38 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     error?.let { ErrorNote(it) }
 
     val statuses = s.days.map { SavingsEngine.statusOf(it, s.today, plan.pausedFromEpochDay) }
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-        Column {
-            Timeline(plan, s.days, s.today)
-            StatStrip(listOf(
-                "Done" to "${sum.savedDays}", "Left" to "${sum.remainingDays}",
-                "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
-                "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
-                "Streak" to "${sum.streak}",
-            ))
-            PlanSummary(plan, s.days)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(Space.s)) {
-                CompactAction(VaultIcons.List, "All days", onDays, Modifier.weight(1f))
-                CompactAction(if (paused) VaultIcons.Play else VaultIcons.Pause,
-                    if (paused) "Resume plan" else "Pause plan",
-                    { if (paused) vm.resume(plan.id) else vm.pause(plan.id) }, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(12.dp))
-            Hairline()
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.s, vertical = Space.xs)) {
-                ManageAction(VaultIcons.History, "History", onHistory, Modifier.weight(1f))
-                ManageAction(VaultIcons.Plus, "New plan", onNewPlan, Modifier.weight(1f))
-                ManageAction(VaultIcons.Check, "Complete", { pending = PlanStatus.COMPLETED }, Modifier.weight(1f))
+    Panel { Timeline(plan, s.days, s.today) }
+    StatStrip(listOf(
+        "Done" to "${sum.savedDays}", "Left" to "${sum.remainingDays}",
+        "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
+        "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
+        "Streak" to "${sum.streak}",
+    ))
+    Column {
+        Panel {
+            Column {
+                PlanSummary(plan, s.days)
+                Hairline()
+                Row(Modifier.height(IntrinsicSize.Min)) {
+                    PlanAction(VaultIcons.List, "All days", onDays, Modifier.weight(1f))
+                    Box(Modifier.width(Dimens.hairline).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+                    PlanAction(if (paused) VaultIcons.Play else VaultIcons.Pause,
+                        if (paused) "Resume plan" else "Pause plan",
+                        { if (paused) vm.resume(plan.id) else vm.pause(plan.id) }, Modifier.weight(1f))
+                }
             }
         }
-    }
-    // Destructive, so it sits outside the panel, away from the everyday actions.
-    TextButton({ pending = PlanStatus.CANCELLED }, Modifier.fillMaxWidth().heightIn(min = Dimens.touch),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-        Icon(VaultIcons.Close, null, Modifier.size(18.dp))
-        Spacer(Modifier.width(Space.s))
-        Text("Cancel plan")
+        Spacer(Modifier.height(Space.s))
+        Row(Modifier.fillMaxWidth()) {
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            PlanAction(VaultIcons.History, "History", onHistory, Modifier.weight(1f), quiet)
+            PlanAction(VaultIcons.Plus, "New plan", onNewPlan, Modifier.weight(1f), quiet)
+            PlanAction(VaultIcons.Check, "Complete", { pending = PlanStatus.COMPLETED }, Modifier.weight(1f), quiet)
+        }
+        Spacer(Modifier.height(Space.m))
+        Hairline()
+        PlanAction(VaultIcons.Close, "Cancel plan", { pending = PlanStatus.CANCELLED },
+            Modifier.align(Alignment.CenterHorizontally).padding(top = Space.xs), MaterialTheme.colorScheme.error)
     }
     pending?.let { result ->
         Confirm(if (result == PlanStatus.COMPLETED) "Complete this plan?" else "Cancel this plan?",
@@ -312,10 +313,13 @@ private fun FlowHeader(title: String, detail: String) =
     }
 
 @Composable
+private fun Panel(content: @Composable () -> Unit) =
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, content = content)
+
+@Composable
 private fun StatStrip(stats: List<Pair<String, String>>) {
     val columns = if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) 3 else 5
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = Space.s),
-        verticalArrangement = Arrangement.spacedBy(Space.s)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         stats.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { (label, value) ->
@@ -335,39 +339,34 @@ private fun StatStrip(stats: List<Pair<String, String>>) {
 private fun PlanSummary(plan: com.savings.app.database.SavingsPlan, days: List<ScheduledDay>) {
     val fixed = plan.type == PlanType.FIXED
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().padding(12.dp).semantics(mergeDescendants = true) {}) {
-        Text("Current plan", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = muted)
+    Column(Modifier.fillMaxWidth().padding(Space.m).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Amount(plan.startAmount, Modifier.alignByBaseline(), MaterialTheme.typography.headlineLarge)
+            Amount(plan.startAmount, Modifier.alignByBaseline(), MaterialTheme.typography.displaySmall)
             Text(if (fixed) "a day" else "first day", Modifier.alignByBaseline(),
                 style = MaterialTheme.typography.bodyMedium, color = muted)
         }
-        Text(if (fixed) plan.type.title else "${plan.type.title}, rises ${formatMoney(plan.dailyIncrease)} a day",
-            style = MaterialTheme.typography.bodyMedium)
+        Text("${plan.type.title}, ${dayCount(days.size.toLong())}" +
+            if (fixed) "" else ", +${formatMoney(plan.dailyIncrease)} daily",
+            style = MaterialTheme.typography.bodySmall, color = muted)
         Text("${formatDay(days.first().epochDay)} to ${formatDay(days.last().epochDay)}",
             style = MaterialTheme.typography.bodySmall, color = muted)
     }
 }
 
+/** A flat icon-and-label action; no border or fill to compete with the figures. */
 @Composable
-private fun CompactAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) =
-    FilledTonalButton(onClick, modifier.heightIn(min = Dimens.touch), shape = MaterialTheme.shapes.medium,
-        contentPadding = PaddingValues(horizontal = Space.s)) {
-        Icon(icon, null, Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, textAlign = TextAlign.Center)
-    }
-
-@Composable
-private fun ManageAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) =
-    Column(
-        modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp).padding(vertical = Space.s),
-        Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
-    }
+private fun PlanAction(
+    icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) = Row(
+    modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = Dimens.touch).padding(horizontal = Space.s, vertical = Space.xs),
+    Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+) {
+    Icon(icon, null, Modifier.size(18.dp), tint = color)
+    Text(label, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+}
 
 private val weekday = DateTimeFormatter.ofPattern("EEEEE")
 private fun dayCount(n: Long) = if (n == 1L) "1 day" else "$n days"

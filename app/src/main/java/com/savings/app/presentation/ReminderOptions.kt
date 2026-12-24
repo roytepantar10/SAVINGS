@@ -9,14 +9,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import com.savings.app.SavingsApp
 import com.savings.app.designsystem.*
 import com.savings.app.domain.UserPreferences
@@ -37,15 +32,19 @@ fun ReminderOptions(prefs: UserPreferences) {
     val scope = rememberCoroutineScope()
     var picking by remember { mutableStateOf(false) }
     Column {
-        ActionRow(VaultIcons.Clock, "Reminder time: %02d:%02d".format(prefs.reminderHour, prefs.reminderMinute), { picking = true })
-        SwitchRow("Notification sound", prefs.sound) { scope.launch { store.setSound(it) } }
-        SwitchRow("Vibration", prefs.vibrate) { scope.launch { store.setVibrate(it) } }
+        RowRule()
+        SettingsLink(VaultIcons.Clock, "Reminder time", { picking = true },
+            value = "%02d:%02d".format(prefs.reminderHour, prefs.reminderMinute))
+        RowRule()
+        SettingsSwitch(VaultIcons.Sound, "Notification sound", prefs.sound) { scope.launch { store.setSound(it) } }
+        RowRule()
+        SettingsSwitch(VaultIcons.Vibrate, "Vibration", prefs.vibrate) { scope.launch { store.setVibrate(it) } }
         if (Build.VERSION.SDK_INT >= 31 && !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
-            ActionRow(VaultIcons.Clock, "Allow on-time reminders", {
+            RowRule()
+            SettingsLink(VaultIcons.Clock, "Allow on-time reminders", {
                 context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)))
             })
         }
-        Muted("Battery saving or force stop can delay reminders.", Modifier.padding(top = 12.dp))
     }
     if (picking) {
         val time = rememberTimePickerState(prefs.reminderHour, prefs.reminderMinute, is24Hour = true)
@@ -61,18 +60,3 @@ fun ReminderOptions(prefs: UserPreferences) {
     }
 }
 
-/** A whole-row toggle. */
-@Composable
-fun SwitchRow(label: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) = Column {
-    Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 56.dp).padding(vertical = Space.s),
-        Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.titleMedium)
-            detail?.let { Muted(it) }
-        }
-        Switch(on, onCheckedChange = null)
-    }
-}

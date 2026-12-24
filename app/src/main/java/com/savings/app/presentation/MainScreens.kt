@@ -10,20 +10,21 @@ import com.savings.app.domain.*
 
 @Composable
 fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onReminder: (Boolean) -> Unit) = Screen("Settings") {
-    Section("Appearance") {
-        Spacer(Modifier.height(Space.m))
-        Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme)
+    SettingsGroup("Appearance") {
+        Box(Modifier.padding(Space.s)) { Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme) }
     }
-    Section("Reminders") {
-        SwitchRow("Daily reminder", prefs.reminderOn, "Sent while a plan is active.", rememberReminderToggle(onReminder))
-        ReminderOptions(prefs)
-    }
-    Section("Money") { LedgerRow("Currency", "BDT (৳)") }
-    BackupPanel()
-    Section("About UVault") {
-        Row(Modifier.padding(vertical = Space.m), Arrangement.spacedBy(Space.m)) {
-            VaultMark(36.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-            Muted("Version 1.1.0. Offline, no accounts, no ads.", Modifier.weight(1f))
+    val toggle = rememberReminderToggle(onReminder)
+    Column {
+        SettingsGroup("Reminders") {
+            SettingsSwitch(VaultIcons.Bell, "Daily reminder", prefs.reminderOn, toggle)
+            ReminderOptions(prefs)
         }
+        SettingsNote("Sent while a plan is active. Battery saving or force stop can delay reminders.")
     }
+    SettingsGroup("Money") { SettingsRow(VaultIcons.Taka, "Currency", value = "BDT (৳)") }
+    BackupPanel()
+    SettingsGroup("About UVault") {
+        SettingsRow(VaultIcons.Info, "Version", value = "1.1.0")
+    }
+    SettingsNote("Offline, no accounts, no ads.")
 }

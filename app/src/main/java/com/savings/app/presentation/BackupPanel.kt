@@ -63,11 +63,14 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Space.s))
         message?.let { Muted(it, Modifier.padding(top = Space.s)) }
     }
-    if (canExport) Section("Backup and restore") {
-        Muted("Backups are not encrypted. Store them privately.", Modifier.padding(vertical = Space.xs))
-        ActionRow(VaultIcons.Export, "Export backup",
-            { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
-        ActionRow(VaultIcons.Restore, "Restore from file", pick, enabled = !busy)
+    if (canExport) Column {
+        SettingsGroup("Backup and restore") {
+            SettingsLink(VaultIcons.Export, "Export backup",
+                { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
+            RowRule()
+            SettingsLink(VaultIcons.Restore, "Restore from file", pick, enabled = !busy)
+        }
+        SettingsNote("Backups are not encrypted. Store them privately.")
         status()
     } else Column(Modifier.padding(top = Space.s)) {
         // First run: a compact secondary block that stays below the main action.
