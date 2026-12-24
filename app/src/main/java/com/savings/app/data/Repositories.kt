@@ -102,6 +102,8 @@ class PreferencesRepository(private val context: Context) {
     private val vibrate = booleanPreferencesKey("reminder_vibrate")
     private val colorTheme = stringPreferencesKey("color_theme")
     private val appFont = stringPreferencesKey("app_font")
+    private val goal = stringPreferencesKey("goal")
+    private val goalName = stringPreferencesKey("goal_name")
     private val notYet = longPreferencesKey("not_yet_day")
 
     suspend fun setTime(h: Int, m: Int) { context.store.edit { it[hour] = h; it[minute] = m } }
@@ -120,6 +122,7 @@ class PreferencesRepository(private val context: Context) {
         this[sound] ?: true, this[vibrate] ?: true,
         ColorTheme.entries.firstOrNull { it.name == this[colorTheme] } ?: ColorTheme.OCEAN,
         AppFont.entries.firstOrNull { it.name == this[appFont] } ?: AppFont.DEFAULT,
+        GoalType.entries.firstOrNull { it.name == this[goal] }, this[goalName] ?: "",
     )
 
     /** For rollback: a read error must fail here, not turn into default settings. */
@@ -130,9 +133,13 @@ class PreferencesRepository(private val context: Context) {
             it[theme] = p.theme.name; it[onboarded] = p.onboarded; it[reminderOn] = p.reminderOn
             it[hour] = p.reminderHour; it[minute] = p.reminderMinute
             it[sound] = p.sound; it[vibrate] = p.vibrate; it[colorTheme] = p.colorTheme.name; it[appFont] = p.font.name
+            val saved = p.goal
+            if (saved == null) it.remove(goal) else it[goal] = saved.name
+            it[goalName] = p.goalName
             if (notYetDay == null) it.remove(notYet) else it[notYet] = notYetDay
         }
     }
+    suspend fun setGoal(type: GoalType, name: String) { context.store.edit { it[goal] = type.name; it[goalName] = name } }
     suspend fun setTheme(mode: ThemeMode) { context.store.edit { it[theme] = mode.name } }
     suspend fun setColorTheme(value: ColorTheme) { context.store.edit { it[colorTheme] = value.name } }
     suspend fun setFont(value: AppFont) { context.store.edit { it[appFont] = value.name } }

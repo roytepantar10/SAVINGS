@@ -51,8 +51,9 @@ fun WelcomeScreen(onRestored: () -> Unit, onContinue: () -> Unit) = Screen {
 }
 
 @Composable
-fun PlanSelectionScreen(onBack: () -> Unit, onSelect: (PlanType) -> Unit) =
+fun PlanSelectionScreen(firstRun: Boolean, onBack: () -> Unit, onSelect: (PlanType) -> Unit) =
     Screen("Choose your plan", "New plan", onBack) {
+        if (firstRun) SetupSteps(2)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PlanOption(PlanType.FIXED, "Fixed daily savings.", onSelect)
             PlanOption(PlanType.PROGRESSIVE, "Increase your savings over time.", onSelect)

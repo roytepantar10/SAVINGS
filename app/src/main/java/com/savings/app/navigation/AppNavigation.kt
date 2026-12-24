@@ -41,6 +41,10 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
     // Ignores a second tap that lands while the screen is already leaving.
     fun back(from: NavBackStackEntry) { if (from.lifecycle.currentState == Lifecycle.State.RESUMED) nav.popBackStack() }
 
+    val firstRun = prefs?.onboarded != true
+    // A goal comes first; once one is set, new plans go straight to the plan choice.
+    fun newPlan() = nav.navigate(if (prefs?.goal == null) "goal" else "plans")
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
@@ -65,20 +69,36 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
             },
         ) {
             composable("splash") { SplashScreen(ready = prefs != null) { replaceAll(if (prefs?.onboarded == true) "home" else "welcome") } }
-            composable("welcome") { WelcomeScreen(onRestored = { replaceAll("home") }) { nav.navigate("plans") } }
-            composable("plans") { entry -> PlanSelectionScreen(onBack = { back(entry) }) { nav.navigate("setup/${it.name}") } }
+            composable("welcome") { WelcomeScreen(onRestored = { replaceAll("home") }) { newPlan() } }
+            composable("goal") { entry ->
+                if (prefs != null) GoalScreen(prefs.goal, prefs.goalName, firstRun, "Continue", { back(entry) }) { type, name ->
+                    vm.setGoal(type, name)
+                    nav.navigate("plans")
+                }
+            }
+            composable("goal/edit") { entry ->
+                if (prefs != null) GoalScreen(prefs.goal, prefs.goalName, false, "Save goal", { back(entry) }) { type, name ->
+                    vm.setGoal(type, name)
+                    back(entry)
+                }
+            }
+            composable("plans") { entry -> PlanSelectionScreen(firstRun, onBack = { back(entry) }) { nav.navigate("setup/${it.name}") } }
             composable("setup/{type}") { entry ->
                 val type = PlanType.valueOf(entry.arguments?.getString("type") ?: PlanType.FIXED.name)
-                PlanSetupScreen(type, onBack = { back(entry) }, onCreated = { vm.completeOnboarding(); replaceAll("home") })
+                PlanSetupScreen(type, firstRun, onBack = { back(entry) }, onCreated = { vm.completeOnboarding(); replaceAll("home") })
             }
             composable("home") {
                 if (prefs != null) AskReminderPermission(prefs.reminderOn, vm::setReminder)
-                DashboardScreen({ nav.navigate("plans") }, { nav.navigate("days") }, { nav.navigate("history") })
+                DashboardScreen(prefs?.goal, prefs?.goalName.orEmpty(), { nav.navigate("goal/edit") }, ::newPlan,
+                    { nav.navigate("plan") }, { nav.navigate("days") }, { nav.navigate("history") })
+            }
+            composable("plan") { entry ->
+                ManagePlanScreen({ back(entry) }, { nav.navigate("days") }, { nav.navigate("history") }, ::newPlan)
             }
             composable("days") { entry -> DaysScreen(onBack = { back(entry) }) }
             composable("history") { entry -> HistoryScreen(onBack = { back(entry) }) }
-            composable("calendar") { CalendarScreen { nav.navigate("plans") } }
-            composable("insights") { InsightsScreen { nav.navigate("plans") } }
+            composable("calendar") { CalendarScreen { newPlan() } }
+            composable("insights") { InsightsScreen { newPlan() } }
             composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder, vm::setColorTheme, vm::setFont) }
         }
     }

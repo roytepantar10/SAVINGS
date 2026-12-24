@@ -203,6 +203,8 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
             "Streak" to "${sum.streak}", "Best" to "$best",
             // Whole taka keeps the three columns uncrowded.
             "Daily average" to formatMoney(if (sum.savedDays == 0) 0 else sum.totalSaved / sum.savedDays).substringBefore('.'),
+            "Days done" to "${sum.savedDays}", "Days left" to "${sum.remainingDays}",
+            "Missed" to "${data.count(data.entries, DayStatus.MISSED)}",
         ))
         Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
             val byDay = data.entries.associate { it.epochDay to it.actualAmount }
