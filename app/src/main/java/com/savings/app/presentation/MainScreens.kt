@@ -9,6 +9,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -19,6 +21,8 @@ import com.savings.app.domain.*
 @Composable
 fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onReminder: (Boolean) -> Unit,
                    onColor: (ColorTheme) -> Unit) = Screen("Settings") {
+    var showDeveloper by rememberSaveable { mutableStateOf(false) }
+    if (showDeveloper) DeveloperSheet { showDeveloper = false }
     SettingsGroup("Appearance") {
         Box(Modifier.padding(Space.s)) { Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme) }
         ColorThemePicker(prefs.colorTheme, onColor)
@@ -35,6 +39,8 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
     BackupPanel()
     SettingsGroup("About UVault") {
         SettingsRow(VaultIcons.Info, "Version", value = "1.1.0")
+        RowRule()
+        SettingsLink(VaultIcons.Person, "Developer", { showDeveloper = true })
     }
     SettingsNote("Offline, no accounts, no ads.")
 }
@@ -58,3 +64,18 @@ private fun ColorThemePicker(selected: ColorTheme, onSelect: (ColorTheme) -> Uni
             }
         }
     }
+
+@Composable
+private fun DeveloperSheet(onDismiss: () -> Unit) = VaultSheet("Developer", onDismiss) {
+    val uri = LocalUriHandler.current
+    // Ignore the tap if the phone has no app that can open the link.
+    fun open(link: String) { runCatching { uri.openUri(link) } }
+    Text("Tepantar & Claude", style = MaterialTheme.typography.displaySmall)
+    Muted("UVault is a simple, offline savings tracker that helps you build a daily saving habit, one day at a time.")
+    Column {
+        Hairline()
+        ActionRow(VaultIcons.Instagram, "Instagram", { open("https://www.instagram.com/__tepu__") }, detail = "@__tepu__")
+        Hairline()
+        ActionRow(VaultIcons.Mail, "Email", { open("mailto:roytepantar@gmail.com") }, detail = "roytepantar@gmail.com")
+    }
+}

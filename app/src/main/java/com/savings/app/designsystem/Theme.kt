@@ -5,9 +5,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import com.savings.app.R
 import com.savings.app.domain.ColorTheme
 
 object Space { val xs = 4.dp; val s = 8.dp; val m = 16.dp; val gutter = 20.dp; val l = 24.dp; val xl = 40.dp }
@@ -66,13 +68,20 @@ private val Dark = darkColorScheme(
     errorContainer = Color(0xFF55261B), onErrorContainer = Color(0xFFFBDAD1),
 )
 
-/* Serif (the device's own) for headlines and money, sans for everything else. No bundled fonts. */
+/* Bundled Roboto Mono for regular-weight UI text. */
+private val NormalFont = FontFamily(
+    Font(R.font.roboto_mono_regular, FontWeight.Normal),
+    Font(R.font.roboto_mono_medium, FontWeight.Medium),
+)
+
+/* Serif (the device's own) for headlines and money, sans for everything else. Roboto Mono is the one bundled font. */
 private fun serif(size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
     fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal, fontSize = size.sp,
     lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "lnum, tnum",
 )
 private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(
-    fontFamily = FontFamily.SansSerif, fontWeight = weight, fontSize = size.sp,
+    // Bold styles keep the sans face; normal text is monospaced.
+    fontFamily = if (weight >= FontWeight.SemiBold) FontFamily.SansSerif else NormalFont, fontWeight = weight, fontSize = size.sp,
     lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "tnum",
 )
 
