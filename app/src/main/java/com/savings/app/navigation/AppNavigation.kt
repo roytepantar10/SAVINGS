@@ -92,13 +92,17 @@ private fun TabBar(route: String?, onSelect: (String) -> Unit) = Surface(color =
             tabs.forEach { (id, label, icon) ->
                 val on = route == id
                 val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val wash by animateColorAsState(
+                    if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, tween(180), label = "wash")
                 Column(
-                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(id) }.heightIn(min = 56.dp)
+                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(id) }.heightIn(min = 58.dp)
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                    Box(Modifier.size(48.dp, 26.dp).background(wash, CircleShape), Alignment.Center) {
+                        Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                    }
                     Text(label, color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
             }

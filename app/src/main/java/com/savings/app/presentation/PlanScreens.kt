@@ -15,6 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -126,28 +129,33 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     var amount by rememberSaveable(plan.id, s.today) { mutableStateOf("") }
     var later by rememberSaveable(plan.id, s.today) { mutableStateOf(false) }
 
+    VaultHero(sum)
+
     Slip {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Eyebrow(if (day != null) "Today · Day ${day.number}" else "Today")
-                if (day != null) Amount(day.scheduled, style = MaterialTheme.typography.displaySmall)
-                Muted(when {
-                    day?.saved == true -> "Saved ${formatMoney(day.actual)}"
-                    paused -> "Plan paused"
-                    day != null -> "Not yet saved"
-                    s.today < s.days.first().epochDay -> "Starts ${formatDay(s.days.first().epochDay)}"
-                    else -> "Schedule ended. Save missed days or complete the plan."
-                })
-            }
-            if (day != null && !day.saved) Box(Modifier.weight(1f)) {
-                FigureField("Other amount", amount, { amount = it }, true, prefix = "৳",
-                    placeholder = formatMoney(day.scheduled).removePrefix("৳"), compact = true)
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Eyebrow(if (day != null) "Today · Day ${day.number}" else "Today")
+            if (day != null) Amount(day.scheduled, style = MaterialTheme.typography.displayMedium)
+            else Text("—", style = MaterialTheme.typography.displayMedium)
+            AnimatedContent(when {
+                day?.saved == true -> "Saved ${formatMoney(day.actual)}"
+                paused -> "Plan paused"
+                day != null -> "Not yet saved"
+                s.today < s.days.first().epochDay -> "Starts ${formatDay(s.days.first().epochDay)}"
+                else -> "Schedule ended. Save missed days or complete the plan."
+            }, label = "status") {
+                Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    if (it.startsWith("Saved")) Icon(VaultIcons.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                    Muted(it)
+                }
             }
         }
         if (day != null && !day.saved) {
+            Hairline()
+            Text("Did you save today?", style = MaterialTheme.typography.titleMedium)
+            FigureField("Amount, if different (৳)", amount, { amount = it }, true, prefix = "৳",
+                placeholder = formatMoney(day.scheduled).removePrefix("৳"), compact = true)
             var saving by remember(plan.id, day.number) { mutableStateOf(false) }
             LaunchedEffect(error) { if (error != null) saving = false }
-            Text("Did you save today?", style = MaterialTheme.typography.titleMedium)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.s)) {
                 PrimaryButton("Yes", {
                     val value = if (amount.isBlank()) day.scheduled else parseTaka(amount) ?: 0
@@ -163,35 +171,38 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     }
     error?.let { ErrorNote(it) }
 
-    VaultHero(sum)
-
-    Timeline(plan, s.days, s.today)
-
     val statuses = s.days.map { SavingsEngine.statusOf(it, s.today, plan.pausedFromEpochDay) }
-    FigureGrid(listOf(
-        "Done" to "${sum.savedDays}", "Left" to "${sum.remainingDays}",
-        "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
-        "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
-        "Streak" to "${sum.streak}",
-    ), columns = if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) 3 else 5)
-
-    Section("Current plan") {
-        Column(Modifier.padding(bottom = Space.s)) {
-            Text(plan.type.title, style = MaterialTheme.typography.titleLarge)
-            Muted(if (plan.type == PlanType.FIXED) "${formatMoney(plan.startAmount)} daily"
-                else "${formatMoney(plan.startAmount)} start, +${formatMoney(plan.dailyIncrease)} daily")
-            Muted("${formatDay(s.days.first().epochDay)} – ${formatDay(s.days.last().epochDay)}")
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column {
+            Timeline(plan, s.days, s.today)
+            StatStrip(listOf(
+                "Done" to "${sum.savedDays}", "Left" to "${sum.remainingDays}",
+                "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
+                "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
+                "Streak" to "${sum.streak}",
+            ))
+            PlanSummary(plan, s.days)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(Space.s)) {
+                CompactAction(VaultIcons.List, "All days", onDays, Modifier.weight(1f))
+                CompactAction(if (paused) VaultIcons.Play else VaultIcons.Pause,
+                    if (paused) "Resume plan" else "Pause plan",
+                    { if (paused) vm.resume(plan.id) else vm.pause(plan.id) }, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            Hairline()
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.s, vertical = Space.xs)) {
+                ManageAction(VaultIcons.History, "History", onHistory, Modifier.weight(1f))
+                ManageAction(VaultIcons.Plus, "New plan", onNewPlan, Modifier.weight(1f))
+                ManageAction(VaultIcons.Check, "Complete", { pending = PlanStatus.COMPLETED }, Modifier.weight(1f))
+            }
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = Space.s), Arrangement.spacedBy(Space.s)) {
-            SecondaryButton("All days", onDays, Modifier.weight(1f), icon = VaultIcons.List)
-            SecondaryButton(if (paused) "Resume plan" else "Pause plan",
-                { if (paused) vm.resume(plan.id) else vm.pause(plan.id) }, Modifier.weight(1f),
-                icon = if (paused) VaultIcons.Play else VaultIcons.Pause)
-        }
-        ActionRow(VaultIcons.History, "History", onHistory)
-        ActionRow(VaultIcons.Plus, "New plan", onNewPlan)
-        ActionRow(VaultIcons.Check, "Complete", { pending = PlanStatus.COMPLETED })
-        ActionRow(VaultIcons.Close, "Cancel plan", { pending = PlanStatus.CANCELLED }, danger = true)
+    }
+    // Destructive, so it sits outside the panel, away from the everyday actions.
+    TextButton({ pending = PlanStatus.CANCELLED }, Modifier.fillMaxWidth().heightIn(min = Dimens.touch),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        Icon(VaultIcons.Close, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(Space.s))
+        Text("Cancel plan")
     }
     pending?.let { result ->
         Confirm(if (result == PlanStatus.COMPLETED) "Complete this plan?" else "Cancel this plan?",
@@ -201,22 +212,37 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     }
 }
 
-/** Overall progress: total, percentage and a single bar. */
+/** The forest "vault" block: what's in it, how far along, what remains. */
 @Composable
 private fun VaultHero(sum: Summary) {
     val colors = LocalVaultColors.current
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = colors.vault, contentColor = colors.onVault) {
-        Column(Modifier.padding(Space.m).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("Total saved", color = colors.onVaultMuted, style = MaterialTheme.typography.bodySmall)
-                    Amount(sum.totalSaved, style = MaterialTheme.typography.displayMedium)
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, color = colors.vault, contentColor = colors.onVault) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(Space.gutter)) {
+            val stacked = maxWidth < 270.dp || largeText
+            val total: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier.semantics(mergeDescendants = true) {}) {
+                    Eyebrow("Total saved", colors.vaultAccent)
+                    AnimatedContent(sum.totalSaved, label = "total") {
+                        Amount(it, style = MaterialTheme.typography.displayMedium)
+                    }
+                    Text("of ${formatMoney(sum.totalTarget)}", color = colors.onVaultMuted,
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text("${formatMoney(sum.remaining)} remaining", color = colors.onVault,
+                        style = MaterialTheme.typography.titleSmall)
                 }
-                Text("${sum.completionPercent}% of days", color = colors.vaultAccent, style = MaterialTheme.typography.titleSmall)
             }
-            ProgressLine(sum.savedDays / sum.totalDays.toFloat(), colors.vaultAccent, colors.vaultTrack)
-            Text("Target ${formatMoney(sum.totalTarget)} · ${formatMoney(sum.remaining)} remaining",
-                color = colors.onVaultMuted, style = MaterialTheme.typography.bodySmall)
+            val dial: @Composable () -> Unit = {
+                VaultDial(sum.savedDays / sum.totalDays.toFloat(),
+                    "${sum.completionPercent}% of ${sum.totalDays} days completed",
+                    Modifier.size(96.dp), colors.vaultAccent, colors.vaultTrack) {
+                    Text("${sum.completionPercent}%", style = MaterialTheme.typography.headlineSmall)
+                }
+            }
+            if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.m)) { total(Modifier.fillMaxWidth()); dial() }
+            else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+                total(Modifier.weight(1f)); dial()
+            }
         }
     }
 }
@@ -238,32 +264,110 @@ private fun Timeline(plan: com.savings.app.database.SavingsPlan, days: List<Sche
     val byDate = days.associateBy { it.epochDay }
     val centre = today.coerceIn(first, last)
     var selected by rememberSaveable(plan.id, today) { mutableLongStateOf(centre) }
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-                Text("Day $reached of ${days.size}", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                Text(remaining, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
-                (centre - 3..centre + 3).forEach { date ->
-                    val status = byDate[date]?.let { SavingsEngine.statusOf(it, today, from) }
-                    val local = LocalDate.ofEpochDay(date)
-                    DayTile(local.format(weekday), local.dayOfMonth, status, date == today, Modifier.weight(1f)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(if (date == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        FlowHeader("Day $reached of ${days.size}", remaining)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+            (centre - 3..centre + 3).forEach { date ->
+                val status = byDate[date]?.let { SavingsEngine.statusOf(it, today, from) }
+                val local = LocalDate.ofEpochDay(date)
+                val isToday = date == today
+                Column(
+                    Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
                         .selectable(date == selected) { selected = date }
-                        .padding(horizontal = 2.dp, vertical = Space.xs)
-                        .semantics { contentDescription = "${formatDay(date)}, ${status?.label ?: "Not scheduled"}" })
+                        .padding(vertical = Space.xs)
+                        .semantics { contentDescription = "${formatDay(date)}, ${status?.label ?: "Not scheduled"}" },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Space.xs),
+                ) {
+                    Text(local.format(weekday), style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.widthIn(max = 36.dp).fillMaxWidth().heightIn(min = 34.dp).dayFill(status), Alignment.Center) {
+                        Text("${local.dayOfMonth}", color = dayInk(status), style = MaterialTheme.typography.titleSmall)
+                    }
+                    Box(Modifier.size(16.dp, 3.dp).background(
+                        if (date == selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        MaterialTheme.shapes.extraSmall))
                 }
             }
+        }
+        // Today's figures are already shown above, so only other days need a line.
+        if (selected != today) {
             val chosen = byDate[selected]
-            Muted(if (chosen == null) "${formatDay(selected)} · Not scheduled" else
+            Text(if (chosen == null) "${formatDay(selected)} · Not scheduled" else
                 "${formatDay(selected)} · ${SavingsEngine.statusOf(chosen, today, from).label} · " +
-                    formatMoney(if (chosen.saved) chosen.actual else chosen.scheduled))
+                    formatMoney(if (chosen.saved) chosen.actual else chosen.scheduled),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** Day count and time left on one line; wraps when the text is large. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowHeader(title: String, detail: String) =
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+@Composable
+private fun StatStrip(stats: List<Pair<String, String>>) {
+    val columns = if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) 3 else 5
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = Space.s),
+        verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        stats.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (label, value) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), maxLines = 1)
+                        Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanSummary(plan: com.savings.app.database.SavingsPlan, days: List<ScheduledDay>) {
+    val fixed = plan.type == PlanType.FIXED
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().padding(12.dp).semantics(mergeDescendants = true) {}) {
+        Text("Current plan", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Amount(plan.startAmount, Modifier.alignByBaseline(), MaterialTheme.typography.headlineLarge)
+            Text(if (fixed) "a day" else "first day", Modifier.alignByBaseline(),
+                style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        Text(if (fixed) plan.type.title else "${plan.type.title}, rises ${formatMoney(plan.dailyIncrease)} a day",
+            style = MaterialTheme.typography.bodyMedium)
+        Text("${formatDay(days.first().epochDay)} to ${formatDay(days.last().epochDay)}",
+            style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}
+
+@Composable
+private fun CompactAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) =
+    FilledTonalButton(onClick, modifier.heightIn(min = Dimens.touch), shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = Space.s)) {
+        Icon(icon, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, textAlign = TextAlign.Center)
+    }
+
+@Composable
+private fun ManageAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) =
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp).padding(vertical = Space.s),
+        Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+    }
 
 private val weekday = DateTimeFormatter.ofPattern("EEEEE")
 private fun dayCount(n: Long) = if (n == 1L) "1 day" else "$n days"

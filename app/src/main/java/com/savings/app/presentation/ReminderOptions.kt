@@ -66,7 +66,7 @@ fun ReminderOptions(prefs: UserPreferences) {
 fun SwitchRow(label: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) = Column {
     Row(
         Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = Dimens.touch).padding(vertical = Space.xs),
+            .heightIn(min = 56.dp).padding(vertical = Space.s),
         Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

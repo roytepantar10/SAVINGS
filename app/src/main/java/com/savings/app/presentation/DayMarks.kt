@@ -45,17 +45,6 @@ fun dayInk(status: DayStatus?): Color = when (status) {
 }
 
 @Composable
-fun DayTile(weekday: String, number: Int, status: DayStatus?, today: Boolean, modifier: Modifier) =
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(weekday, style = MaterialTheme.typography.labelMedium,
-            color = if (today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).dayFill(status), Alignment.Center) {
-            Text("$number", color = dayInk(status), style = MaterialTheme.typography.titleMedium)
-        }
-        Box(Modifier.size(5.dp).background(if (today) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape))
-    }
-
-@Composable
 fun StatusLabel(status: DayStatus) = Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Box(Modifier.size(7.dp).background(status.tint, CircleShape))
     Text(status.label, color = status.tint, style = MaterialTheme.typography.labelMedium)
