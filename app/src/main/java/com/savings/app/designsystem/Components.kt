@@ -42,7 +42,7 @@ fun Screen(
         Column(
             Modifier.widthIn(max = Dimens.maxWidth).fillMaxWidth()
                 .padding(horizontal = Space.gutter, vertical = Space.m),
-            verticalArrangement = Arrangement.spacedBy(Space.gutter),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
             if (onBack != null || title != null) PageHeader(title, eyebrow, onBack)
             content()
@@ -62,7 +62,7 @@ private fun Modifier.offsetStart() = this.offset(x = (-12).dp)
 
 @Composable
 fun Eyebrow(text: String, color: Color = MaterialTheme.colorScheme.secondary, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier, color = color, style = MaterialTheme.typography.labelSmall)
+    Text(text, modifier, color = color, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) =
@@ -89,7 +89,7 @@ fun Slip(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 
 @Composable
 fun LedgerRow(label: String, value: String, rule: Boolean = false) = Column(Modifier.semantics(mergeDescendants = true) {}) {
-    Row(Modifier.fillMaxWidth().padding(vertical = Space.s), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
         Muted(label, Modifier.weight(1f))
         Text(value, Modifier.weight(1.4f), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.End)
     }
@@ -190,7 +190,7 @@ fun ActionRow(
     Column {
         Row(
             Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .heightIn(min = 52.dp).padding(vertical = Space.s),
+                .heightIn(min = Dimens.touch).padding(vertical = Space.xs),
             Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
         ) {
             Icon(icon, null, Modifier.size(22.dp), tint = color)
@@ -290,7 +290,7 @@ fun EmptyState(title: String, body: String, content: @Composable ColumnScope.() 
     Modifier.fillMaxWidth().padding(vertical = Space.l),
     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    VaultMark(56.dp, MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.secondary)
+    VaultMark(40.dp, MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.secondary)
     Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Muted(body)
     Spacer(Modifier.height(Space.s))
@@ -306,7 +306,7 @@ fun Skeleton() {
         Modifier.graphicsLayer { this.alpha = alpha.value }.semantics { contentDescription = "Loading" },
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
-        listOf(136, 200, 72).forEach {
+        listOf(120, 96, 140).forEach {
             Box(Modifier.fillMaxWidth().height(it.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large))
         }
     }

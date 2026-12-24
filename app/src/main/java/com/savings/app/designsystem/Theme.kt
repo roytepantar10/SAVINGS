@@ -9,8 +9,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
-object Space { val xs = 4.dp; val s = 8.dp; val m = 16.dp; val gutter = 20.dp; val l = 24.dp; val xl = 40.dp }
-object Dimens { val button = 52.dp; val touch = 48.dp; val maxWidth = 600.dp; val hairline = 1.dp }
+object Space { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val gutter = 16.dp; val l = 20.dp; val xl = 32.dp }
+object Dimens { val button = 48.dp; val touch = 48.dp; val maxWidth = 600.dp; val hairline = 1.dp }
 
 /** Colors Material has no role for: day status and the forest "vault" surface. */
 @Immutable
@@ -75,18 +75,20 @@ private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, s
     lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "tnum",
 )
 
+/* Serif is kept for money and the welcome line; headings are sans. */
 private val Type = Typography(
-    displayLarge = serif(40, 46, -0.4), displayMedium = serif(36, 42, -0.3), displaySmall = serif(30, 36, -0.2),
-    headlineLarge = serif(28, 34), headlineMedium = serif(24, 30), headlineSmall = serif(20, 26),
-    titleLarge = serif(18, 24), titleMedium = sans(15, 22, FontWeight.SemiBold), titleSmall = sans(14, 20, FontWeight.SemiBold),
-    bodyLarge = sans(16, 25), bodyMedium = sans(14, 21), bodySmall = sans(12, 18),
-    labelLarge = sans(14, 20, FontWeight.SemiBold, 0.1), labelMedium = sans(12, 16, FontWeight.Medium, 0.2),
-    labelSmall = sans(11, 16, FontWeight.SemiBold, 0.9),
+    displayLarge = serif(32, 38, -0.3), displayMedium = serif(28, 34, -0.2), displaySmall = serif(24, 30),
+    headlineLarge = sans(22, 28, FontWeight.SemiBold), headlineMedium = sans(20, 26, FontWeight.SemiBold),
+    headlineSmall = sans(18, 24, FontWeight.SemiBold),
+    titleLarge = sans(16, 22, FontWeight.SemiBold), titleMedium = sans(14, 20, FontWeight.SemiBold), titleSmall = sans(13, 18, FontWeight.SemiBold),
+    bodyLarge = sans(15, 22), bodyMedium = sans(13, 19), bodySmall = sans(12, 16),
+    labelLarge = sans(14, 20, FontWeight.SemiBold), labelMedium = sans(12, 16, FontWeight.Medium),
+    labelSmall = sans(11, 16, FontWeight.Medium),
 )
 
 private val Corners = Shapes(
-    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(8.dp),
-    large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(12.dp),
 )
 
 @Composable
