@@ -101,6 +101,7 @@ class PreferencesRepository(private val context: Context) {
     private val sound = booleanPreferencesKey("reminder_sound")
     private val vibrate = booleanPreferencesKey("reminder_vibrate")
     private val colorTheme = stringPreferencesKey("color_theme")
+    private val appFont = stringPreferencesKey("app_font")
     private val notYet = longPreferencesKey("not_yet_day")
 
     suspend fun setTime(h: Int, m: Int) { context.store.edit { it[hour] = h; it[minute] = m } }
@@ -118,6 +119,7 @@ class PreferencesRepository(private val context: Context) {
         this[onboarded] ?: false, this[reminderOn] ?: false, this[hour] ?: 21, this[minute] ?: 0,
         this[sound] ?: true, this[vibrate] ?: true,
         ColorTheme.entries.firstOrNull { it.name == this[colorTheme] } ?: ColorTheme.FOREST,
+        AppFont.entries.firstOrNull { it.name == this[appFont] } ?: AppFont.PLEX,
     )
 
     /** For rollback: a read error must fail here, not turn into default settings. */
@@ -127,12 +129,13 @@ class PreferencesRepository(private val context: Context) {
         context.store.edit {
             it[theme] = p.theme.name; it[onboarded] = p.onboarded; it[reminderOn] = p.reminderOn
             it[hour] = p.reminderHour; it[minute] = p.reminderMinute
-            it[sound] = p.sound; it[vibrate] = p.vibrate; it[colorTheme] = p.colorTheme.name
+            it[sound] = p.sound; it[vibrate] = p.vibrate; it[colorTheme] = p.colorTheme.name; it[appFont] = p.font.name
             if (notYetDay == null) it.remove(notYet) else it[notYet] = notYetDay
         }
     }
     suspend fun setTheme(mode: ThemeMode) { context.store.edit { it[theme] = mode.name } }
     suspend fun setColorTheme(value: ColorTheme) { context.store.edit { it[colorTheme] = value.name } }
+    suspend fun setFont(value: AppFont) { context.store.edit { it[appFont] = value.name } }
     suspend fun completeOnboarding() { context.store.edit { it[onboarded] = true } }
     suspend fun setReminder(on: Boolean) { context.store.edit { it[reminderOn] = on } }
 }

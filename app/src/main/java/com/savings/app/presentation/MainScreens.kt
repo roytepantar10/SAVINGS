@@ -20,12 +20,17 @@ import com.savings.app.domain.*
 
 @Composable
 fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onReminder: (Boolean) -> Unit,
-                   onColor: (ColorTheme) -> Unit) = Screen("Settings") {
+                   onColor: (ColorTheme) -> Unit, onFont: (AppFont) -> Unit) = Screen("Settings") {
     var showDeveloper by rememberSaveable { mutableStateOf(false) }
     if (showDeveloper) DeveloperSheet { showDeveloper = false }
     SettingsGroup("Appearance") {
         Box(Modifier.padding(Space.s)) { Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme) }
         ColorThemePicker(prefs.colorTheme, onColor)
+        RowRule()
+        SettingsRow(VaultIcons.Font, "Font")
+        Box(Modifier.padding(horizontal = Space.s).padding(bottom = Space.s)) {
+            Segmented(AppFont.entries, prefs.font, { it.label }, onFont)
+        }
     }
     val toggle = rememberReminderToggle(onReminder)
     Column {

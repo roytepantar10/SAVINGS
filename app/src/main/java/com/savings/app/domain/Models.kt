@@ -8,7 +8,9 @@ enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK
 
 enum class ColorTheme(val label: String) { FOREST("Forest"), OCEAN("Ocean"), PLUM("Plum") }
 
-data class UserPreferences(val theme: ThemeMode, val onboarded: Boolean, val reminderOn: Boolean, val reminderHour: Int, val reminderMinute: Int, val sound: Boolean = true, val vibrate: Boolean = true, val colorTheme: ColorTheme = ColorTheme.FOREST)
+enum class AppFont(val label: String) { PLEX("IBM Plex"), DEFAULT("Default") }
+
+data class UserPreferences(val theme: ThemeMode, val onboarded: Boolean, val reminderOn: Boolean, val reminderHour: Int, val reminderMinute: Int, val sound: Boolean = true, val vibrate: Boolean = true, val colorTheme: ColorTheme = ColorTheme.FOREST, val font: AppFont = AppFont.PLEX)
 
 enum class PlanStatus(val label: String) { ACTIVE("Active"), PAUSED("Paused"), COMPLETED("Completed"), CANCELLED("Cancelled") }
 

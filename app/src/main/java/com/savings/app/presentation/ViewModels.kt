@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 class AppViewModel(private val repo: PreferencesRepository) : ViewModel() {
     val preferences = repo.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun setColorTheme(value: ColorTheme) { viewModelScope.launch { repo.setColorTheme(value) } }
+    fun setFont(value: AppFont) { viewModelScope.launch { repo.setFont(value) } }
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { repo.setTheme(mode) } }
     fun setReminder(on: Boolean) { viewModelScope.launch { repo.setReminder(on) } }
     fun completeOnboarding() { viewModelScope.launch { repo.completeOnboarding() } }

@@ -24,6 +24,7 @@ object VaultIcons {
     val Person by lazy { icon("person", "M12 4.5a3.5 3.5 0 1 0 .01 0 M5 20c0-8 14-8 14 0") }
     val Instagram by lazy { icon("instagram", "M5 5h14v14H5z M12 8.5a3.5 3.5 0 1 0 .01 0 M16 7.5h.01") }
     val Mail by lazy { icon("mail", "M4 6h16v12H4z M4 7l8 6 8-6") }
+    val Font by lazy { icon("font", "M5 19L12 5l7 14 M7.5 14h9") }
     val Home by lazy { icon("home", "M4 5h16v14H4z M12 9a3 3 0 1 0 .01 0 M12 9V7.5 M7 19v2 M17 19v2") }
     val Calendar by lazy { icon("calendar", "M4 6h16v14H4z M4 10.5h16 M8.5 3.5v4 M15.5 3.5v4") }
     val Insights by lazy { icon("insights", "M4 20h16 M7 16v-5 M12 16V5 M17 16V9") }

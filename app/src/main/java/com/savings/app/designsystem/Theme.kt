@@ -1,5 +1,6 @@
 package com.savings.app.designsystem
 
+import com.savings.app.domain.AppFont
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -80,23 +81,31 @@ private val PlexMono = FontFamily(
     Font(R.font.plex_mono_bold, FontWeight.Bold),
 )
 
-private fun serif(size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
-    fontFamily = PlexSerif, fontWeight = FontWeight.Normal, fontSize = size.sp,
-    lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "lnum, tnum",
-)
-private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(
-    fontFamily = if (weight >= FontWeight.SemiBold) PlexSans else PlexMono, fontWeight = weight, fontSize = size.sp,
-    lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "tnum",
-)
-
-private val Type = Typography(
-    displayLarge = serif(40, 46, -0.4), displayMedium = serif(36, 42, -0.3), displaySmall = serif(30, 36, -0.2),
-    headlineLarge = serif(28, 34), headlineMedium = serif(24, 30), headlineSmall = serif(20, 26),
-    titleLarge = serif(18, 24), titleMedium = sans(15, 22, FontWeight.SemiBold), titleSmall = sans(14, 20, FontWeight.SemiBold),
-    bodyLarge = sans(16, 25), bodyMedium = sans(14, 21), bodySmall = sans(12, 18),
-    labelLarge = sans(14, 20, FontWeight.SemiBold, 0.1), labelMedium = sans(12, 16, FontWeight.Medium, 0.2),
-    labelSmall = sans(11, 16, FontWeight.SemiBold, 0.9),
-)
+private fun typography(font: AppFont): Typography {
+    val plex = font == AppFont.PLEX
+    // DEFAULT is the app's original look: the device's own serif and sans.
+    fun serif(size: Int, line: Int, spacing: Double = 0.0) = TextStyle(
+        fontFamily = if (plex) PlexSerif else FontFamily.Serif, fontWeight = FontWeight.Normal, fontSize = size.sp,
+        lineHeight = line.sp, letterSpacing = spacing.sp, fontFeatureSettings = "lnum, tnum",
+    )
+    fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(
+        fontFamily = when {
+            !plex -> FontFamily.SansSerif
+            weight >= FontWeight.SemiBold -> PlexSans
+            else -> PlexMono
+        },
+        fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.sp,
+        fontFeatureSettings = "tnum",
+    )
+    return Typography(
+        displayLarge = serif(40, 46, -0.4), displayMedium = serif(36, 42, -0.3), displaySmall = serif(30, 36, -0.2),
+        headlineLarge = serif(28, 34), headlineMedium = serif(24, 30), headlineSmall = serif(20, 26),
+        titleLarge = serif(18, 24), titleMedium = sans(15, 22, FontWeight.SemiBold), titleSmall = sans(14, 20, FontWeight.SemiBold),
+        bodyLarge = sans(16, 25), bodyMedium = sans(14, 21), bodySmall = sans(12, 18),
+        labelLarge = sans(14, 20, FontWeight.SemiBold, 0.1), labelMedium = sans(12, 16, FontWeight.Medium, 0.2),
+        labelSmall = sans(11, 16, FontWeight.SemiBold, 0.9),
+    )
+}
 
 private val Corners = Shapes(
     extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(8.dp),
@@ -117,7 +126,8 @@ private val ColorTheme.tone get() = when (this) {
 val ColorTheme.swatch: Color get() = Color(tone?.deep ?: 0xFF17392C)
 
 @Composable
-fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.FOREST, content: @Composable () -> Unit) {
+fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.FOREST, font: AppFont = AppFont.PLEX,
+                content: @Composable () -> Unit) {
     val base = if (dark) Dark else Light
     val baseVault = if (dark) DarkVault else LightVault
     val t = color.tone
@@ -132,7 +142,8 @@ fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.FOREST, content: @
         vault = Color(if (dark) t.night else t.deep), onVaultMuted = Color(t.muted),
         vaultAccent = Color(t.soft), vaultTrack = Color(t.track),
     )
+    val type = remember(font) { typography(font) }
     CompositionLocalProvider(LocalVaultColors provides vault) {
-        MaterialTheme(colorScheme = scheme, typography = Type, shapes = Corners, content = content)
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = Corners, content = content)
     }
 }

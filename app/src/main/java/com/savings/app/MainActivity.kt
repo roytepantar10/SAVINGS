@@ -1,5 +1,6 @@
 package com.savings.app
 
+import com.savings.app.domain.AppFont
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.*
@@ -36,7 +37,7 @@ class MainActivity : ComponentActivity() {
             val app = applicationContext as SavingsApp
             val blocked by app.restoreBlocked.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
-            UVaultTheme(dark, prefs?.colorTheme ?: ColorTheme.FOREST) {
+            UVaultTheme(dark, prefs?.colorTheme ?: ColorTheme.FOREST, prefs?.font ?: AppFont.PLEX) {
                 if (!blocked) AppNavigation(prefs, vm)
                 else Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {

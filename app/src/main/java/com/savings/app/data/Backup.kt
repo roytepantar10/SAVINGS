@@ -144,7 +144,7 @@ class BackupManager(private val app: SavingsApp) {
             JSONObject().put("theme", it.theme.name).put("onboarded", it.onboarded).put("reminderOn", it.reminderOn)
                 .put("hour", it.reminderHour).put("minute", it.reminderMinute)
                 .put("sound", it.sound).put("vibrate", it.vibrate)
-                .put("colorTheme", it.colorTheme.name)
+                .put("colorTheme", it.colorTheme.name).put("font", it.font.name)
         })
 
     private fun <T> JSONObject.list(key: String, read: (JSONObject) -> T): List<T> =
@@ -183,7 +183,8 @@ class BackupManager(private val app: SavingsApp) {
         val s = j.getJSONObject("settings")
         val prefs = UserPreferences(ThemeMode.valueOf(s.getString("theme")), s.getBoolean("onboarded"),
             s.getBoolean("reminderOn"), s.getInt("hour"), s.getInt("minute"), s.getBoolean("sound"), s.getBoolean("vibrate"),
-            ColorTheme.entries.firstOrNull { it.name == s.optString("colorTheme") } ?: ColorTheme.FOREST)
+            ColorTheme.entries.firstOrNull { it.name == s.optString("colorTheme") } ?: ColorTheme.FOREST,
+            AppFont.entries.firstOrNull { it.name == s.optString("font") } ?: AppFont.PLEX)
 
         return Backup(j.getString("exportedAt"), plans, entries, pauses, reminder, prefs)
     }
