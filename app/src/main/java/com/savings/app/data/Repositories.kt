@@ -118,7 +118,7 @@ class PreferencesRepository(private val context: Context) {
 
     private fun Preferences.toUser() = UserPreferences(
         ThemeMode.entries.firstOrNull { it.name == this[theme] } ?: ThemeMode.SYSTEM,
-        this[onboarded] ?: false, this[reminderOn] ?: true, this[hour] ?: 21, this[minute] ?: 0,
+        this[onboarded] ?: false, this[reminderOn] ?: true, this[hour] ?: 9, this[minute] ?: 0,
         this[sound] ?: true, this[vibrate] ?: true,
         ColorTheme.entries.firstOrNull { it.name == this[colorTheme] } ?: ColorTheme.OCEAN,
         AppFont.entries.firstOrNull { it.name == this[appFont] } ?: AppFont.DEFAULT,

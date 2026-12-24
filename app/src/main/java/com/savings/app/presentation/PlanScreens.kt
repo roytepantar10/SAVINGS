@@ -183,14 +183,17 @@ private fun GoalHero(goal: GoalType?, goalName: String, sum: Summary, onGoal: ()
     val colors = LocalVaultColors.current
     val fraction = if (sum.totalTarget == 0L) 0f else (sum.totalSaved.toFloat() / sum.totalTarget).coerceIn(0f, 1f)
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, color = colors.vault, contentColor = colors.onVault) {
-        Column(Modifier.padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        Column(
+            Modifier.savingsTide(fraction, sum.totalSaved, colors.vaultAccent).padding(Space.gutter),
+            verticalArrangement = Arrangement.spacedBy(Space.s),
+        ) {
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                     .clickable(onClickLabel = "Change goal", role = Role.Button, onClick = onGoal)
                     .heightIn(min = Dimens.touch),
                 Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
-                Text(goal?.emoji ?: "🎯", fontSize = 28.sp)
+                FloatingEmoji(goal?.emoji ?: "🎯")
                 Text(if (goal == null) "Set your goal" else goalLabel(goal, goalName), Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineSmall)
                 Icon(VaultIcons.Next, null, Modifier.size(16.dp), tint = colors.onVaultMuted)
