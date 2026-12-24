@@ -43,8 +43,8 @@ fun WelcomeScreen(onRestored: () -> Unit, onContinue: () -> Unit) = Screen {
     }
     Column(Modifier.padding(top = Space.l), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("A little,\nevery day.", style = MaterialTheme.typography.displayLarge)
-        Text("Set a daily amount, put it aside, and watch the days add up.", style = MaterialTheme.typography.bodyLarge)
-        Muted("UVault tracks what you set aside. It never touches your bank, and it works offline.")
+        Text("Set an amount. Save daily. Track progress.", style = MaterialTheme.typography.bodyLarge)
+        Muted("A private savings record. No bank access. Works offline.")
     }
     PrimaryButton("Continue", onContinue, Modifier.padding(top = Space.s))
     BackupPanel(canExport = false, onRestored = onRestored)
@@ -54,8 +54,8 @@ fun WelcomeScreen(onRestored: () -> Unit, onContinue: () -> Unit) = Screen {
 fun PlanSelectionScreen(onBack: () -> Unit, onSelect: (PlanType) -> Unit) =
     Screen("Choose your plan", "New plan", onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PlanOption(PlanType.FIXED, "Save the same amount every day.", onSelect)
-            PlanOption(PlanType.PROGRESSIVE, "Start small and raise the daily amount gradually.", onSelect)
+            PlanOption(PlanType.FIXED, "Fixed daily savings.", onSelect)
+            PlanOption(PlanType.PROGRESSIVE, "Increase your savings over time.", onSelect)
         }
     }
 

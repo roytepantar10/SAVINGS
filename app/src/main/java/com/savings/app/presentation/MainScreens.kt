@@ -15,7 +15,7 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
         Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme)
     }
     Section("Reminders") {
-        SwitchRow("Daily reminder", prefs.reminderOn, "Reminds you while a plan is active.", rememberReminderToggle(onReminder))
+        SwitchRow("Daily reminder", prefs.reminderOn, "Sent while a plan is active.", rememberReminderToggle(onReminder))
         ReminderOptions(prefs)
     }
     Section("Money") { LedgerRow("Currency", "BDT (৳)") }

@@ -96,20 +96,18 @@ fun LedgerRow(label: String, value: String, rule: Boolean = false) = Column(Modi
     if (rule) Hairline()
 }
 
-/** Small figures in open columns. */
+/** Small figures in open, centred columns. A short last row spreads across the width. */
 @Composable
 fun FigureGrid(figures: List<Pair<String, String>>, columns: Int = 3) =
     Column(Modifier.padding(vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m)) {
         figures.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.xs)) {
-                repeat(columns) { i ->
-                    val f = row.getOrNull(i)
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                        if (f != null) {
-                            Text(f.second, style = MaterialTheme.typography.headlineSmall)
-                            Text(f.first, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                row.forEach { f ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(f.second, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                        Text(f.first, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -63,7 +63,7 @@ private fun MonthPicker(month: YearMonth, onMove: (Int) -> Unit) = Row(verticalA
 
 @Composable
 private fun NoPlan(title: String, onNewPlan: () -> Unit) = Screen(title) {
-    EmptyState("No plan yet", "Start a savings plan to see your days and progress here.") {
+    EmptyState("No plan yet", "Create a plan to track progress.") {
         PrimaryButton("Create a plan", onNewPlan, icon = VaultIcons.Plus)
     }
 }
@@ -121,7 +121,7 @@ fun CalendarScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
         Section("This month") {
             LedgerRow("Target", formatMoney(inMonth.sumOf { it.scheduledAmount }))
             LedgerRow("Saved", formatMoney(inMonth.sumOf { it.actualAmount }))
-            LedgerRow("Days completed", "$done of ${inMonth.size} (${if (inMonth.isEmpty()) 0 else done * 100 / inMonth.size}%)")
+            LedgerRow("Days saved", "$done of ${inMonth.size} (${if (inMonth.isEmpty()) 0 else done * 100 / inMonth.size}%)")
         }
     }
     val date = selected
@@ -170,7 +170,7 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
         }
         Section("Consistency") {
             FigureGrid(listOf("Completion" to "${sum.completionPercent}%", "Streak" to "${sum.streak}", "Best" to "$best"))
-            LedgerRow("Average per completed day",
+            LedgerRow("Average per saved day",
                 formatMoney(if (sum.savedDays == 0) 0 else sum.totalSaved / sum.savedDays))
         }
         Column {
@@ -180,7 +180,7 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
             val max = bars.maxOrNull() ?: 0L
             Segmented(listOf("Week", "Month", "Overall"), view, { it }) { view = it }
             Spacer(Modifier.height(Space.m))
-            if (max == 0L) Muted("Nothing saved in this period yet.") else {
+            if (max == 0L) Muted("No savings in this period.") else {
                 Muted("${if (view == "Overall") "By month" else "By day"} · highest ${formatMoney(max)}")
                 Spacer(Modifier.height(Space.s))
                 Bars(bars, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.outline,
@@ -191,7 +191,7 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
             MonthPicker(month) { offset += it }
             LedgerRow("Saved", formatMoney(inMonth.sumOf { it.actualAmount }))
             FigureGrid(listOf(
-                "Completed" to "${data.count(inMonth, DayStatus.SAVED)}",
+                "Saved" to "${data.count(inMonth, DayStatus.SAVED)}",
                 "Pending" to "${data.count(inMonth, DayStatus.PENDING)}",
                 "Missed" to "${data.count(inMonth, DayStatus.MISSED)}",
             ))

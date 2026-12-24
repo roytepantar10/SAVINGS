@@ -23,6 +23,13 @@ private const val YES = "com.savings.app.YES"
 private const val NOT_YET = "com.savings.app.NOT_YET"
 private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
+private val PHRASES = listOf(
+    "Small steps. Bigger savings.", "Your future self will thank you.",
+    "Consistency builds more than money.", "Another day. Another step forward.",
+    "Every contribution counts.", "Progress takes patience.", "Keep your goals in sight.",
+    "A little today. More tomorrow.", "Discipline creates possibilities.", "Stay consistent. Stay focused.",
+)
+
 object Reminders {
     private val lock = Mutex()
 
@@ -62,6 +69,17 @@ object Reminders {
         if (due && entry != null) show(c, app, entry, prefs) else manager.cancel(ID)
     }
 
+    /** One phrase per reminder day: re-posts keep it, the next day takes the following one. */
+    private fun phrase(c: Context, day: Long): String {
+        val store = c.getSharedPreferences("phrases", Context.MODE_PRIVATE)
+        var index = store.getInt("index", -1)
+        if (index < 0 || store.getLong("day", 0) != day) {
+            index = (index + 1) % PHRASES.size
+            store.edit().putInt("index", index).putLong("day", day).apply()
+        }
+        return PHRASES[index]
+    }
+
     private suspend fun show(c: Context, app: SavingsApp, e: SavingsEntry, p: UserPreferences) {
         val manager = c.getSystemService(NotificationManager::class.java)
         // Channel sound and vibration are fixed once created, so each combination has its own ID.
@@ -73,9 +91,9 @@ object Reminders {
                 if (!p.sound) setSound(null, null)
                 enableVibration(p.vibrate)
             })
-        val status = if (app.preferences.notYetDay() == e.epochDay) "Today's saving is still pending."
-            else "Have you completed today's savings?"
-        val text = "Today's saving target is ${formatMoney(e.scheduledAmount)}.\n\n$status"
+        val status = if (app.preferences.notYetDay() == e.epochDay) "Today’s saving is pending."
+            else "Did you save today?"
+        val text = "Today’s target: ${formatMoney(e.scheduledAmount)}.\n$status\n\n${phrase(c, e.epochDay)}"
         val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val midnight = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         fun button(label: String, name: String) =
@@ -83,7 +101,7 @@ object Reminders {
         manager.notify(ID, Notification.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF17392C.toInt())
-            .setContentTitle("UVault — Daily reminder")
+            .setContentTitle("UVault")
             .setContentText(status)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(PendingIntent.getActivity(c, 0, open, FLAGS))

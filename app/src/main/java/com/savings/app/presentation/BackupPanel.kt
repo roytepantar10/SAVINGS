@@ -64,7 +64,7 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         message?.let { Muted(it, Modifier.padding(top = Space.s)) }
     }
     if (canExport) Section("Backup and restore") {
-        Muted("The backup file is not encrypted. Keep it somewhere private.", Modifier.padding(vertical = Space.xs))
+        Muted("Backups are not encrypted. Store them privately.", Modifier.padding(vertical = Space.xs))
         ActionRow(VaultIcons.Export, "Export backup",
             { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
         ActionRow(VaultIcons.Restore, "Restore from file", pick, enabled = !busy)
@@ -74,7 +74,7 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         Hairline()
         Spacer(Modifier.height(Space.m))
         Section("Backup and restore") {
-            Muted("Already have a backup? Backup files are not encrypted, so keep them private.")
+            Muted("Restore an existing backup. Backups are not encrypted; keep them private.")
             Spacer(Modifier.height(12.dp))
             SecondaryButton("Restore from file", pick, icon = VaultIcons.Restore, enabled = !busy)
             status()
@@ -85,8 +85,8 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         Confirm("Restore this backup?",
             "Exported ${b.exportedAt.take(10)}\n${b.plans.size} plans, " +
                 "${b.entries.count { it.status == com.savings.app.domain.DayStatus.SAVED }} saved days, " +
-                "${formatMoney(b.totalSaved)} saved.\n\nThis replaces all data now in the app. " +
-                "To keep it, go back and export it first.",
+                "${formatMoney(b.totalSaved)} saved.\n\nThis replaces all current app data. " +
+                "To keep it, export it first.",
             "Replace and restore",
             {
                 run("Restore failed. Check your data and try again.") {

@@ -5,6 +5,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,8 +92,8 @@ fun PlanSetupScreen(type: PlanType, onBack: () -> Unit, onCreated: () -> Unit,
         }) { DatePicker(state) }
     }
     if (confirming) Confirm("Replace your current plan?",
-        "Your current plan will be cancelled. Its records and savings stay in History.",
-        "Cancel it and start new", { create(true) }, { confirming = false }, danger = true)
+        "This cancels your current plan. Records and savings remain in History.",
+        "Cancel and start new", { create(true) }, { confirming = false }, danger = true)
 }
 
 @Composable
@@ -111,7 +115,7 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     }
     if (s.loading) { Skeleton(); return@Screen }
     if (plan == null || sum == null) {
-        EmptyState("Your vault is empty", "You don’t have an open savings plan.") {
+        EmptyState("Your vault is empty", "No open savings plan.") {
             PrimaryButton("Create a plan", onNewPlan, icon = VaultIcons.Plus)
             QuietButton("Plan history", onHistory)
         }
@@ -134,7 +138,7 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
                 paused -> "Plan paused"
                 day != null -> "Not yet saved"
                 s.today < s.days.first().epochDay -> "Starts ${formatDay(s.days.first().epochDay)}"
-                else -> "Schedule ended. Catch up on missed days or complete the plan."
+                else -> "Schedule ended. Save missed days or complete the plan."
             }, label = "status") {
                 Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     if (it.startsWith("Saved")) Icon(VaultIcons.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
@@ -159,7 +163,7 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
                 }, Modifier.weight(1f), icon = VaultIcons.Check)
                 SecondaryButton("Not yet", { later = true }, Modifier.weight(1f))
             }
-            if (later) Muted("No problem. Today stays pending and you can mark it later.")
+            if (later) Muted("Today remains pending. You can mark it later.")
         }
     }
     error?.let { ErrorNote(it) }
@@ -172,9 +176,7 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
         "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
         "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
         "Streak" to "${sum.streak}",
-    ), columns = if (LocalDensity.current.fontScale > 1.15f) 3 else 5)
-
-    Timeline(plan, s.days, s.today)
+    ), columns = if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) 3 else 5)
 
     Section("Current plan") {
         Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -196,7 +198,7 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     }
     pending?.let { result ->
         Confirm(if (result == PlanStatus.COMPLETED) "Complete this plan?" else "Cancel this plan?",
-            "${sum.remainingDays} days are unsaved. A closed plan can’t be reopened; it stays in History.",
+            "${sum.remainingDays} days unsaved. Closed plans can’t be reopened. They remain in History.",
             if (result == PlanStatus.COMPLETED) "Complete plan" else "Cancel plan",
             { vm.close(plan.id, result) }, { pending = null }, danger = result == PlanStatus.CANCELLED)
     }
@@ -218,13 +220,13 @@ private fun VaultHero(sum: Summary) {
                     }
                     Text("of ${formatMoney(sum.totalTarget)}", color = colors.onVaultMuted,
                         style = MaterialTheme.typography.bodyMedium)
-                    Text("${formatMoney(sum.remaining)} to go", color = colors.onVault,
+                    Text("${formatMoney(sum.remaining)} remaining", color = colors.onVault,
                         style = MaterialTheme.typography.titleSmall)
                 }
             }
             val dial: @Composable () -> Unit = {
                 VaultDial(sum.savedDays / sum.totalDays.toFloat(),
-                    "${sum.completionPercent}% of your ${sum.totalDays} days completed",
+                    "${sum.completionPercent}% of ${sum.totalDays} days completed",
                     Modifier.size(96.dp), colors.vaultAccent, colors.vaultTrack) {
                     Text("${sum.completionPercent}%", style = MaterialTheme.typography.headlineSmall)
                 }
@@ -237,34 +239,46 @@ private fun VaultHero(sum: Summary) {
     }
 }
 
-/** Where today sits in the schedule, with the week around it. */
+/** Where today sits in the schedule, with a selectable week around it. */
 @Composable
-private fun Timeline(plan: com.savings.app.database.SavingsPlan, days: List<ScheduledDay>, today: Long) = Section("Timeline") {
+private fun Timeline(plan: com.savings.app.database.SavingsPlan, days: List<ScheduledDay>, today: Long) {
     val from = plan.pausedFromEpochDay
     val first = days.first().epochDay
     val last = days.last().epochDay
     val reached = days.count { it.epochDay <= today && (from == null || it.epochDay < from || it.saved) }
     val remaining = when {
-        plan.status == PlanStatus.PAUSED -> "End date moves when you resume"
+        plan.status == PlanStatus.PAUSED -> "End date shifts on resume"
         today < first -> "Starts in ${dayCount(first - today)}"
-        today < last -> "${dayCount(last - today)} to go"
+        today < last -> "${dayCount(last - today)} remaining"
         today == last -> "Ends today"
         else -> "Schedule ended"
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column {
-            Text("Day $reached of ${days.size}", style = MaterialTheme.typography.headlineSmall)
-            Muted(remaining)
-        }
-        val byDate = days.associateBy { it.epochDay }
-        val centre = today.coerceIn(first, last)
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.xs)) {
-            (centre - 3..centre + 3).forEach { date ->
-                val status = byDate[date]?.let { SavingsEngine.statusOf(it, today, from) }
-                val local = LocalDate.ofEpochDay(date)
-                DayTile(local.format(weekday), local.dayOfMonth, status, date == today, Modifier.weight(1f)
-                    .clearAndSetSemantics { contentDescription = "${formatDay(date)}, ${status?.label ?: "Not scheduled"}" })
+    val byDate = days.associateBy { it.epochDay }
+    val centre = today.coerceIn(first, last)
+    var selected by rememberSaveable(plan.id, today) { mutableLongStateOf(centre) }
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(Space.m), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Eyebrow("Timeline", modifier = Modifier.semantics { heading() })
+                Text("Day $reached of ${days.size}", style = MaterialTheme.typography.headlineSmall)
+                Muted(remaining)
             }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+                (centre - 3..centre + 3).forEach { date ->
+                    val status = byDate[date]?.let { SavingsEngine.statusOf(it, today, from) }
+                    val local = LocalDate.ofEpochDay(date)
+                    DayTile(local.format(weekday), local.dayOfMonth, status, date == today, Modifier.weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(if (date == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .selectable(date == selected) { selected = date }
+                        .padding(horizontal = 2.dp, vertical = Space.xs)
+                        .semantics { contentDescription = "${formatDay(date)}, ${status?.label ?: "Not scheduled"}" })
+                }
+            }
+            val chosen = byDate[selected]
+            Muted(if (chosen == null) "${formatDay(selected)} · Not scheduled" else
+                "${formatDay(selected)} · ${SavingsEngine.statusOf(chosen, today, from).label} · " +
+                    formatMoney(if (chosen.saved) chosen.actual else chosen.scheduled))
         }
     }
 }
@@ -312,7 +326,7 @@ fun HistoryScreen(onBack: () -> Unit, vm: PlanViewModel = viewModel(factory = Pl
     Screen("Plan history", "Archive", onBack) {
         val all by vm.history.collectAsStateWithLifecycle()
         val past = all.filter { it.first.openSlot == null }
-        if (past.isEmpty()) EmptyState("Nothing archived yet", "Completed and cancelled plans will appear here.") {}
+        if (past.isEmpty()) EmptyState("Nothing archived yet", "Completed and cancelled plans appear here.") {}
         var open by remember { mutableStateOf<Long?>(null) }
         open?.let { id ->
             val list by remember(id) { vm.entriesOf(id) }.collectAsStateWithLifecycle(emptyList())
