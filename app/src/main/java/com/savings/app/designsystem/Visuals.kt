@@ -21,15 +21,18 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The UVault monogram: a U holding a dial. */
+/** The UVault monogram: a U and a V sharing one stem, with a coin dropping into the V. */
 @Composable
 fun VaultMark(size: Dp, color: Color, accent: Color) = Canvas(Modifier.size(size)) {
     val u = this.size.width / 48f
-    val stroke = Stroke(5f * u, cap = StrokeCap.Butt)
-    drawLine(color, Offset(11f * u, 7f * u), Offset(11f * u, 27f * u), stroke.width)
-    drawLine(color, Offset(37f * u, 7f * u), Offset(37f * u, 27f * u), stroke.width)
-    drawArc(color, 0f, 180f, false, Offset(11f * u, 14f * u), Size(26f * u, 26f * u), style = stroke)
-    drawCircle(accent, 4.5f * u, Offset(24f * u, 20f * u))
+    fun at(x: Float, y: Float) = Offset(x * u, y * u)
+    val width = 5f * u
+    drawLine(color, at(8f, 13f), at(8f, 26.5f), width, StrokeCap.Round)
+    drawArc(color, 0f, 180f, false, at(8f, 19f), Size(15f * u, 15f * u), style = Stroke(width))
+    drawLine(color, at(23f, 26.5f), at(23f, 13f), width, StrokeCap.Round)
+    drawLine(accent, at(23f, 13f), at(31.5f, 34f), width, StrokeCap.Round)
+    drawLine(accent, at(31.5f, 34f), at(40f, 13f), width, StrokeCap.Round)
+    drawCircle(Color(0xFFF2C14E), 3.5f * u, at(31.5f, 14.5f))
 }
 
 /** Progress as a safe dial: 60 ticks, filled clockwise. A tick lights only once it is fully earned. */

@@ -31,6 +31,7 @@ object VaultIcons {
     val Settings by lazy { icon("settings", "M4 8h9 M17 8h3 M15 6v4 M4 16h3 M11 16h9 M9 14v4") }
     val Back by lazy { icon("back", "M19 12H5 M11 6l-6 6 6 6") }
     val Previous by lazy { icon("previous", "M14.5 6l-6 6 6 6") }
+    val Globe by lazy { icon("globe", "M12 4a8 8 0 1 0 .01 0 M4 12h16 M12 4c-5 4.500-5 11.500 0 16 M12 4c5 4.500 5 11.500 0 16") }
     val Next by lazy { icon("next", "M9.5 6l6 6-6 6") }
     val Check by lazy { icon("check", "M5 12.5l4.5 4.5L19 7.5") }
     val Pause by lazy { icon("pause", "M9 6v12 M15 6v12") }

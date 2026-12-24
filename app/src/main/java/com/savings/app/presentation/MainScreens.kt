@@ -15,14 +15,27 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savings.app.designsystem.*
 import com.savings.app.domain.*
 
 @Composable
 fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onReminder: (Boolean) -> Unit,
-                   onColor: (ColorTheme) -> Unit, onFont: (AppFont) -> Unit) = Screen("Settings") {
+                   onColor: (ColorTheme) -> Unit, onFont: (AppFont) -> Unit,
+                   onPlan: () -> Unit, onHistory: () -> Unit,
+                   vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen("Settings") {
+    val current by vm.current.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
     var showDeveloper by rememberSaveable { mutableStateOf(false) }
     if (showDeveloper) DeveloperSheet { showDeveloper = false }
+    SettingsGroup("Plan") {
+        if (current.plan != null) {
+            SettingsLink(VaultIcons.List, "Manage plan", onPlan)
+            RowRule()
+        }
+        SettingsLink(VaultIcons.History, "Plan history", onHistory)
+    }
     SettingsGroup("Appearance") {
         Box(Modifier.padding(Space.s)) { Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme) }
         ColorThemePicker(prefs.colorTheme, onColor)
@@ -41,6 +54,11 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
         SettingsNote("Sent while a plan is active. Battery saving or force stop can delay reminders.")
     }
     BackupPanel()
+    SettingsGroup("Also from the developer") {
+        // Ignore the tap if the phone has no browser.
+        SettingsLink(VaultIcons.Globe, "Visit ECHO", { runCatching { uri.openUri("https://echobytepu.bond") } },
+            value = "echobytepu.bond")
+    }
     SettingsGroup("About UVault") {
         SettingsRow(VaultIcons.Info, "Version", value = "1.2.0")
         RowRule()

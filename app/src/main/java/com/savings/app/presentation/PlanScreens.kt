@@ -103,7 +103,7 @@ fun PlanSetupScreen(type: PlanType, firstRun: Boolean, onBack: () -> Unit, onCre
 @Composable
 fun DashboardScreen(
     goal: GoalType?, goalName: String, onGoal: () -> Unit, onNewPlan: () -> Unit,
-    onPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> Unit,
+    onDays: () -> Unit, onHistory: () -> Unit,
     vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) = Screen {
     val s by vm.current.collectAsStateWithLifecycle()
@@ -131,7 +131,6 @@ fun DashboardScreen(
     val day = s.todayDay?.takeIf { it.saved || plan.pausedFromEpochDay.let { p -> p == null || it.epochDay < p } }
     val ended = s.today > s.days.last().epochDay
     var amount by rememberSaveable(plan.id, s.today) { mutableStateOf("") }
-    var custom by rememberSaveable(plan.id, s.today) { mutableStateOf(false) }
 
     GoalHero(goal, goalName, sum, onGoal)
 
@@ -144,34 +143,27 @@ fun DashboardScreen(
                 paused -> "Plan paused"
                 day != null -> null
                 s.today < s.days.first().epochDay -> "Starts ${formatDay(s.days.first().epochDay)}"
-                else -> "Schedule ended. Save missed days or complete the plan."
+                else -> "Schedule ended. Save missed days, or complete the plan in Settings."
             }
             note?.let { Muted(it) }
         }
         if (paused) PrimaryButton("Resume plan", { vm.resume(plan.id) }, icon = VaultIcons.Play)
         else if (ended) PrimaryButton("See all days", onDays, icon = VaultIcons.List)
         else if (day != null && !day.saved) {
-            if (custom) FigureField("Amount saved (৳)", amount, { amount = it }, true, prefix = "৳",
+            FigureField("Amount, if different (৳)", amount, { amount = it }, true, prefix = "৳",
                 placeholder = formatMoney(day.scheduled).removePrefix("৳"), compact = true)
             var saving by remember(plan.id, day.number) { mutableStateOf(false) }
             LaunchedEffect(error) { if (error != null) saving = false }
-            val value = if (!custom || amount.isBlank()) day.scheduled else parseTaka(amount) ?: 0
+            val value = if (amount.isBlank()) day.scheduled else parseTaka(amount) ?: 0
             PrimaryButton(if (value > 0) "Save ${formatMoney(value)}" else "Save", {
                 if (!saving) {
                     saving = value > 0
                     vm.save(plan.id, day.number, value)
                 }
             }, icon = VaultIcons.Check)
-            if (!custom) QuietButton("Different amount", { custom = true }, Modifier.fillMaxWidth())
         }
     }
     error?.let { ErrorNote(it) }
-
-    Column {
-        Hairline()
-        ActionRow(VaultIcons.List, "Manage plan", onPlan)
-        Hairline()
-    }
 }
 
 fun goalLabel(goal: GoalType, name: String): String =

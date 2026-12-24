@@ -90,7 +90,7 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
             composable("home") {
                 if (prefs != null) AskReminderPermission(prefs.reminderOn, vm::setReminder)
                 DashboardScreen(prefs?.goal, prefs?.goalName.orEmpty(), { nav.navigate("goal/edit") }, ::newPlan,
-                    { nav.navigate("plan") }, { nav.navigate("days") }, { nav.navigate("history") })
+                    { nav.navigate("days") }, { nav.navigate("history") })
             }
             composable("plan") { entry ->
                 ManagePlanScreen({ back(entry) }, { nav.navigate("days") }, { nav.navigate("history") }, ::newPlan)
@@ -99,7 +99,8 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
             composable("history") { entry -> HistoryScreen(onBack = { back(entry) }) }
             composable("calendar") { CalendarScreen { newPlan() } }
             composable("insights") { InsightsScreen { newPlan() } }
-            composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder, vm::setColorTheme, vm::setFont) }
+            composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder, vm::setColorTheme, vm::setFont,
+                { nav.navigate("plan") }, { nav.navigate("history") }) }
         }
     }
 }
