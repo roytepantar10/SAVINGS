@@ -61,12 +61,12 @@ fun ReminderOptions(prefs: UserPreferences) {
     }
 }
 
-/** A whole-row toggle with its rule. */
+/** A whole-row toggle. */
 @Composable
 fun SwitchRow(label: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) = Column {
     Row(
         Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange)
-            .heightIn(min = 60.dp).padding(vertical = Space.s),
+            .heightIn(min = 56.dp).padding(vertical = Space.s),
         Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -75,5 +75,4 @@ fun SwitchRow(label: String, on: Boolean, detail: String? = null, onChange: (Boo
         }
         Switch(on, onCheckedChange = null)
     }
-    Hairline()
 }

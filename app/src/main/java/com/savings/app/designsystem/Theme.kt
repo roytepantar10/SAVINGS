@@ -10,7 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
 object Space { val xs = 4.dp; val s = 8.dp; val m = 16.dp; val gutter = 20.dp; val l = 24.dp; val xl = 40.dp }
-object Dimens { val button = 54.dp; val touch = 48.dp; val maxWidth = 600.dp; val hairline = 1.dp }
+object Dimens { val button = 52.dp; val touch = 48.dp; val maxWidth = 600.dp; val hairline = 1.dp }
 
 /** Colors Material has no role for: day status and the forest "vault" surface. */
 @Immutable
@@ -33,34 +33,34 @@ val LocalVaultColors = staticCompositionLocalOf { LightVault }
 private val Light = lightColorScheme(
     primary = Color(0xFF17392C), onPrimary = Color(0xFFF6F3EA),
     primaryContainer = Color(0xFF17392C), onPrimaryContainer = Color(0xFFF6F3EA),
-    secondary = Color(0xFF456F5B), onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDCE6DA), onSecondaryContainer = Color(0xFF17392C),
+    secondary = Color(0xFF4A6B58), onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE0E7DC), onSecondaryContainer = Color(0xFF17392C),
     tertiary = Color(0xFF855610), onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFF1E4C8), onTertiaryContainer = Color(0xFF3F2A05),
-    background = Color(0xFFF4F1E8), onBackground = Color(0xFF15211B),
-    surface = Color(0xFFFBF9F3), onSurface = Color(0xFF15211B),
-    surfaceVariant = Color(0xFFEAE6DA), onSurfaceVariant = Color(0xFF566259),
-    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFBF9F3),
-    surfaceContainer = Color(0xFFF7F4EC), surfaceContainerHigh = Color(0xFFFBF9F3),
-    surfaceContainerHighest = Color(0xFFEAE6DA),
-    outline = Color(0xFF727D74), outlineVariant = Color(0xFFD8D3C4),
+    background = Color(0xFFF5F2E9), onBackground = Color(0xFF16201A),
+    surface = Color(0xFFFCFAF4), onSurface = Color(0xFF16201A),
+    surfaceVariant = Color(0xFFECE8DC), onSurfaceVariant = Color(0xFF5C625D),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFCFAF4),
+    surfaceContainer = Color(0xFFF8F5ED), surfaceContainerHigh = Color(0xFFFCFAF4),
+    surfaceContainerHighest = Color(0xFFECE8DC),
+    outline = Color(0xFF7A817B), outlineVariant = Color(0xFFE3DED0),
     error = Color(0xFF9E3D2B), onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFF3DDD5), onErrorContainer = Color(0xFF5A1D10),
 )
 private val Dark = darkColorScheme(
     primary = Color(0xFFA9CDB6), onPrimary = Color(0xFF10251C),
     primaryContainer = Color(0xFF172B22), onPrimaryContainer = Color(0xFFECE9DF),
-    secondary = Color(0xFF8DB59D), onSecondary = Color(0xFF10251C),
-    secondaryContainer = Color(0xFF26392F), onSecondaryContainer = Color(0xFFDCEBDF),
+    secondary = Color(0xFF8FAF9C), onSecondary = Color(0xFF10251C),
+    secondaryContainer = Color(0xFF243329), onSecondaryContainer = Color(0xFFDCEBDF),
     tertiary = Color(0xFFDDB06A), onTertiary = Color(0xFF2F2002),
     tertiaryContainer = Color(0xFF453410), onTertiaryContainer = Color(0xFFF6E3BA),
     background = Color(0xFF0F1412), onBackground = Color(0xFFECE9DF),
     surface = Color(0xFF171E1B), onSurface = Color(0xFFECE9DF),
-    surfaceVariant = Color(0xFF222B27), onSurfaceVariant = Color(0xFFA3AEA6),
+    surfaceVariant = Color(0xFF222B27), onSurfaceVariant = Color(0xFFA5ABA6),
     surfaceContainerLowest = Color(0xFF0B0F0D), surfaceContainerLow = Color(0xFF141A17),
     surfaceContainer = Color(0xFF171E1B), surfaceContainerHigh = Color(0xFF1C2421),
     surfaceContainerHighest = Color(0xFF222B27),
-    outline = Color(0xFF76827A), outlineVariant = Color(0xFF2E3833),
+    outline = Color(0xFF76827A), outlineVariant = Color(0xFF28312D),
     error = Color(0xFFE89C88), onError = Color(0xFF45140A),
     errorContainer = Color(0xFF55261B), onErrorContainer = Color(0xFFFBDAD1),
 )
@@ -76,17 +76,17 @@ private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, s
 )
 
 private val Type = Typography(
-    displayLarge = serif(48, 56, -0.5), displayMedium = serif(40, 48, -0.4), displaySmall = serif(32, 40, -0.2),
-    headlineLarge = serif(30, 38), headlineMedium = serif(28, 36), headlineSmall = serif(22, 30),
-    titleLarge = serif(20, 28), titleMedium = sans(16, 22, FontWeight.SemiBold), titleSmall = sans(14, 20, FontWeight.SemiBold),
-    bodyLarge = sans(16, 24), bodyMedium = sans(14, 21), bodySmall = sans(12, 18),
-    labelLarge = sans(15, 20, FontWeight.SemiBold, 0.2), labelMedium = sans(12, 16, FontWeight.Medium, 0.2),
-    labelSmall = sans(11, 16, FontWeight.SemiBold, 1.4),
+    displayLarge = serif(40, 46, -0.4), displayMedium = serif(36, 42, -0.3), displaySmall = serif(30, 36, -0.2),
+    headlineLarge = serif(28, 34), headlineMedium = serif(24, 30), headlineSmall = serif(20, 26),
+    titleLarge = serif(18, 24), titleMedium = sans(15, 22, FontWeight.SemiBold), titleSmall = sans(14, 20, FontWeight.SemiBold),
+    bodyLarge = sans(16, 25), bodyMedium = sans(14, 21), bodySmall = sans(12, 18),
+    labelLarge = sans(14, 20, FontWeight.SemiBold, 0.1), labelMedium = sans(12, 16, FontWeight.Medium, 0.2),
+    labelSmall = sans(11, 16, FontWeight.SemiBold, 0.9),
 )
 
 private val Corners = Shapes(
-    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(4.dp), small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp), extraLarge = RoundedCornerShape(16.dp),
 )
 
 @Composable

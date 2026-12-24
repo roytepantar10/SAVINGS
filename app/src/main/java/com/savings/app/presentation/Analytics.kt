@@ -83,7 +83,6 @@ fun CalendarScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
         Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
             MonthPicker(month) { offset += it }
             Row { "Mo Tu We Th Fr Sa Su".split(" ").forEach { Box(Modifier.weight(1f), Alignment.Center) { Muted(it) } } }
-            Hairline()
             val cells = List<Int?>(month.atDay(1).dayOfWeek.value - 1) { null } + (1..month.lengthOfMonth())
             val fade = remember { Animatable(1f) }
             LaunchedEffect(offset) { fade.snapTo(0.3f); fade.animateTo(1f, tween(180)) }
@@ -190,7 +189,6 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
         }
         Column {
             MonthPicker(month) { offset += it }
-            Hairline()
             LedgerRow("Saved", formatMoney(inMonth.sumOf { it.actualAmount }))
             FigureGrid(listOf(
                 "Completed" to "${data.count(inMonth, DayStatus.SAVED)}",
@@ -211,7 +209,7 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
 private fun Milestone(label: String, reached: Boolean) = Column(
     Modifier.semantics(mergeDescendants = true) { stateDescription = if (reached) "Reached" else "Not yet reached" },
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
         val shape = androidx.compose.foundation.shape.CircleShape
         Box(Modifier.size(28.dp)
             .then(if (reached) Modifier.background(MaterialTheme.colorScheme.primary, shape)
@@ -221,5 +219,4 @@ private fun Milestone(label: String, reached: Boolean) = Column(
         Text(label, style = MaterialTheme.typography.bodyLarge,
             color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Hairline()
 }

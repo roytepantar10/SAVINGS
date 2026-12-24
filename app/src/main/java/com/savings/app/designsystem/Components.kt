@@ -42,7 +42,7 @@ fun Screen(
         Column(
             Modifier.widthIn(max = Dimens.maxWidth).fillMaxWidth()
                 .padding(horizontal = Space.gutter, vertical = Space.m),
-            verticalArrangement = Arrangement.spacedBy(Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.gutter),
         ) {
             if (onBack != null || title != null) PageHeader(title, eyebrow, onBack)
             content()
@@ -72,54 +72,49 @@ fun Muted(text: String, modifier: Modifier = Modifier) =
 fun Hairline(color: Color = MaterialTheme.colorScheme.outlineVariant) =
     Box(Modifier.fillMaxWidth().height(Dimens.hairline).background(color))
 
-/** An open editorial section: label, rule, content. No box around it. */
+/** An open section: a small label over its content. Space does the separating. */
 @Composable
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth()) {
     Eyebrow(title, modifier = Modifier.semantics { heading() })
-    Spacer(Modifier.height(Space.s))
-    Hairline(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+    Spacer(Modifier.height(Space.xs))
     content()
 }
 
 /** The one raised container, kept for the thing that needs action or attention. */
 @Composable
 fun Slip(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Surface(
-        modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(Dimens.hairline, MaterialTheme.colorScheme.outlineVariant),
-    ) { Column(Modifier.padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.m), content = content) }
+    Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(Space.m), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    }
 
 @Composable
-fun LedgerRow(label: String, value: String, rule: Boolean = true) = Column(Modifier.semantics(mergeDescendants = true) {}) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+fun LedgerRow(label: String, value: String, rule: Boolean = false) = Column(Modifier.semantics(mergeDescendants = true) {}) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Space.s), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
         Muted(label, Modifier.weight(1f))
         Text(value, Modifier.weight(1.4f), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.End)
     }
     if (rule) Hairline()
 }
 
-/** Ruled grid of small figures. */
+/** Small figures in open columns. */
 @Composable
-fun FigureGrid(figures: List<Pair<String, String>>, columns: Int = 3) = Column {
-    figures.chunked(columns).forEach { row ->
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            repeat(columns) { i ->
-                val f = row.getOrNull(i)
-                Column(
-                    Modifier.weight(1f).semantics(mergeDescendants = true) {}
-                        .padding(start = if (i == 0) 0.dp else 14.dp, top = 14.dp, bottom = 14.dp, end = Space.xs),
-                ) {
-                    if (f != null) {
-                        Text(f.second, style = MaterialTheme.typography.headlineSmall)
-                        Muted(f.first)
+fun FigureGrid(figures: List<Pair<String, String>>, columns: Int = 3) =
+    Column(Modifier.padding(vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        figures.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.xs)) {
+                repeat(columns) { i ->
+                    val f = row.getOrNull(i)
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                        if (f != null) {
+                            Text(f.second, style = MaterialTheme.typography.headlineSmall)
+                            Text(f.first, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
-                if (i < columns - 1) Box(Modifier.width(Dimens.hairline).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
             }
         }
-        Hairline()
     }
-}
 
 /* ---------- Money ---------- */
 
@@ -175,7 +170,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     val source = remember { MutableInteractionSource() }
     OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = Dimens.button).pressScale(source), enabled = enabled,
         shape = MaterialTheme.shapes.medium, interactionSource = source,
-        border = BorderStroke(Dimens.hairline, MaterialTheme.colorScheme.outline)) { ButtonLabel(text, icon) }
+        border = BorderStroke(Dimens.hairline, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) { ButtonLabel(text, icon) }
 }
 
 @Composable
@@ -197,7 +192,7 @@ fun ActionRow(
     Column {
         Row(
             Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .heightIn(min = 56.dp).padding(vertical = 10.dp),
+                .heightIn(min = 52.dp).padding(vertical = Space.s),
             Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
         ) {
             Icon(icon, null, Modifier.size(22.dp), tint = color)
@@ -207,7 +202,6 @@ fun ActionRow(
             }
             Icon(VaultIcons.Next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
         }
-        Hairline()
     }
 }
 
@@ -237,7 +231,7 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
 fun Choice(text: String, selected: Boolean, onClick: () -> Unit) = Box(
     Modifier.heightIn(min = Dimens.touch).widthIn(min = 64.dp).clip(MaterialTheme.shapes.small)
         .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
-        .border(Dimens.hairline, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        .border(Dimens.hairline, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
             MaterialTheme.shapes.small)
         .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = Space.m),
     Alignment.Center,
@@ -246,14 +240,14 @@ fun Choice(text: String, selected: Boolean, onClick: () -> Unit) = Box(
         color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
 }
 
-/** Underlined entry with a large serif figure. */
+/** Underlined entry with a serif figure; [compact] for use inside a card. */
 @Composable
 fun FigureField(
     label: String, value: String, onChange: (String) -> Unit, decimal: Boolean,
-    prefix: String? = null, placeholder: String = "0",
+    prefix: String? = null, placeholder: String = "0", compact: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val figure = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onSurface)
+    val figure = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall).copy(color = MaterialTheme.colorScheme.onSurface)
     BasicTextField(
         value, onChange,
         Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
@@ -262,7 +256,7 @@ fun FigureField(
         decorationBox = { field ->
             Column {
                 Muted(label)
-                Row(Modifier.heightIn(min = Dimens.button), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.heightIn(min = if (compact) Dimens.touch else Dimens.button), verticalAlignment = Alignment.CenterVertically) {
                     prefix?.let { Text("$it ", style = figure, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Box(Modifier.weight(1f)) {
                         if (value.isEmpty()) Text(placeholder, style = figure, color = MaterialTheme.colorScheme.outline)
@@ -279,13 +273,11 @@ fun FigureField(
 /* ---------- Feedback ---------- */
 
 @Composable
-fun Tag(text: String, color: Color = MaterialTheme.colorScheme.secondary) = Row(
-    Modifier.border(Dimens.hairline, color, CircleShape).padding(horizontal = 10.dp, vertical = Space.xs),
-    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-) {
-    Box(Modifier.size(6.dp).background(color, CircleShape))
-    Text(text, color = color, style = MaterialTheme.typography.labelMedium)
-}
+fun Tag(text: String, color: Color = MaterialTheme.colorScheme.secondary) =
+    Row(Modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).background(color, CircleShape))
+        Text(text, color = color, style = MaterialTheme.typography.labelMedium)
+    }
 
 @Composable
 fun ErrorNote(text: String) = Text(
@@ -297,10 +289,10 @@ fun ErrorNote(text: String) = Text(
 
 @Composable
 fun EmptyState(title: String, body: String, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().padding(vertical = Space.xl),
+    Modifier.fillMaxWidth().padding(vertical = Space.l),
     verticalArrangement = Arrangement.spacedBy(Space.m), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    VaultMark(72.dp, MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.secondary)
+    VaultMark(56.dp, MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.secondary)
     Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Muted(body)
     Spacer(Modifier.height(Space.s))
@@ -316,7 +308,7 @@ fun Skeleton() {
         Modifier.graphicsLayer { this.alpha = alpha.value }.semantics { contentDescription = "Loading" },
         verticalArrangement = Arrangement.spacedBy(Space.m),
     ) {
-        listOf(188, 216, 96).forEach {
+        listOf(136, 200, 72).forEach {
             Box(Modifier.fillMaxWidth().height(it.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large))
         }
     }

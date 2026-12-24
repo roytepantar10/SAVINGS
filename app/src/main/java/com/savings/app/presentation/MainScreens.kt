@@ -23,7 +23,7 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
     Section("About UVault") {
         Row(Modifier.padding(vertical = Space.m), Arrangement.spacedBy(Space.m)) {
             VaultMark(36.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-            Muted("Version 1.0.1. Offline, no accounts, no ads.", Modifier.weight(1f))
+            Muted("Version 1.1.0. Offline, no accounts, no ads.", Modifier.weight(1f))
         }
     }
 }

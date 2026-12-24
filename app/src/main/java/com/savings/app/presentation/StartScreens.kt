@@ -3,11 +3,13 @@ package com.savings.app.presentation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,52 +41,45 @@ fun WelcomeScreen(onRestored: () -> Unit, onContinue: () -> Unit) = Screen {
         VaultMark(32.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
         Text("UVault", style = MaterialTheme.typography.titleLarge)
     }
-    Column(Modifier.padding(top = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+    Column(Modifier.padding(top = Space.l), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("A little,\nevery day.", style = MaterialTheme.typography.displayLarge)
         Text("Set a daily amount, put it aside, and watch the days add up.", style = MaterialTheme.typography.bodyLarge)
+        Muted("UVault tracks what you set aside. It never touches your bank, and it works offline.")
     }
-    Column {
-        Hairline()
-        Muted("UVault tracks what you set aside. It never touches your bank, and it works offline.",
-            Modifier.padding(vertical = Space.m))
-        Hairline()
-    }
-    PrimaryButton("Continue", onContinue)
+    PrimaryButton("Continue", onContinue, Modifier.padding(top = Space.s))
     BackupPanel(canExport = false, onRestored = onRestored)
 }
 
 @Composable
 fun PlanSelectionScreen(onBack: () -> Unit, onSelect: (PlanType) -> Unit) =
     Screen("Choose your plan", "New plan", onBack) {
-        Column {
-            Hairline()
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PlanOption(PlanType.FIXED, "Save the same amount every day.", onSelect)
             PlanOption(PlanType.PROGRESSIVE, "Start small and raise the daily amount gradually.", onSelect)
         }
     }
 
 @Composable
-private fun PlanOption(type: PlanType, description: String, onSelect: (PlanType) -> Unit) = Column {
-    Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(type) }.padding(vertical = Space.l),
-        verticalArrangement = Arrangement.spacedBy(Space.m),
-    ) {
-        val color = MaterialTheme.colorScheme.secondary
-        // A picture of the schedule: level columns, or rising ones.
-        Canvas(Modifier.fillMaxWidth().height(56.dp)) {
-            val slot = size.width / 14
-            repeat(14) { i ->
-                val h = size.height * if (type == PlanType.FIXED) 0.55f else 0.15f + 0.85f * i / 13f
-                drawRect(color, Offset(i * slot, size.height - h), Size(slot * 0.6f, h))
+private fun PlanOption(type: PlanType, description: String, onSelect: (PlanType) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface)
+        .clickable(role = Role.Button) { onSelect(type) }.padding(Space.m),
+    Arrangement.spacedBy(Space.m), Alignment.CenterVertically,
+) {
+    val color = MaterialTheme.colorScheme.secondary
+    // A small picture of the schedule: level columns, or rising ones.
+    Box(Modifier.size(56.dp).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium),
+        Alignment.Center) {
+        Canvas(Modifier.size(32.dp, 28.dp)) {
+            val slot = size.width / 4
+            repeat(4) { i ->
+                val h = size.height * if (type == PlanType.FIXED) 0.65f else 0.25f + 0.25f * i
+                drawRect(color, Offset(i * slot + slot * 0.175f, size.height - h), Size(slot * 0.65f, h))
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(type.title, style = MaterialTheme.typography.titleLarge)
-                Muted(description)
-            }
-            Icon(VaultIcons.Next, null, Modifier.size(22.dp))
         }
     }
-    Hairline()
+    Column(Modifier.weight(1f)) {
+        Text(type.title, style = MaterialTheme.typography.titleLarge)
+        Muted(description)
+    }
+    Icon(VaultIcons.Next, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
 }

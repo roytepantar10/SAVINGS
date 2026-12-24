@@ -1,7 +1,6 @@
 package com.savings.app.navigation
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -43,6 +43,7 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         bottomBar = {
             if (route in tabRoutes) TabBar(route) { id ->
                 nav.navigate(id) {
@@ -82,25 +83,27 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
     }
 }
 
-/** A compact ruled bar. The selected tab gets a short marker on the rule. */
+/** A compact bar. The selected tab gets a soft wash behind its icon. */
 @Composable
 private fun TabBar(route: String?, onSelect: (String) -> Unit) = Surface(color = MaterialTheme.colorScheme.background) {
-    Column(Modifier.navigationBarsPadding()) {
+    Column(Modifier.navigationBarsPadding().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
         Hairline()
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.Center) {
             tabs.forEach { (id, label, icon) ->
                 val on = route == id
                 val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                val marker by animateDpAsState(if (on) 24.dp else 0.dp, tween(180), label = "marker")
+                val wash by animateColorAsState(
+                    if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, tween(180), label = "wash")
                 Column(
-                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(id) }.heightIn(min = 60.dp),
+                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(id) }.heightIn(min = 58.dp)
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box(Modifier.width(marker).height(3.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                    Spacer(Modifier.height(7.dp))
-                    Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                    Box(Modifier.size(48.dp, 26.dp).background(wash, CircleShape), Alignment.Center) {
+                        Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                    }
                     Text(label, color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                    Spacer(Modifier.height(6.dp))
                 }
             }
         }

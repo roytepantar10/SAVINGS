@@ -58,14 +58,27 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         if (uri != null) run("Couldn’t read that file.") { pending = manager.read(uri) }
     }
 
-    Section("Backup and restore") {
-        Muted("The backup file is not encrypted. Keep it somewhere private.", Modifier.padding(vertical = 12.dp))
-        Hairline()
-        if (canExport) ActionRow(VaultIcons.Export, "Export backup",
-            { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
-        ActionRow(VaultIcons.Restore, "Restore from file", { open.launch(arrayOf("*/*")) }, enabled = !busy)
+    val pick = { open.launch(arrayOf("*/*")) }
+    val status: @Composable () -> Unit = {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Space.s))
         message?.let { Muted(it, Modifier.padding(top = Space.s)) }
+    }
+    if (canExport) Section("Backup and restore") {
+        Muted("The backup file is not encrypted. Keep it somewhere private.", Modifier.padding(vertical = Space.xs))
+        ActionRow(VaultIcons.Export, "Export backup",
+            { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
+        ActionRow(VaultIcons.Restore, "Restore from file", pick, enabled = !busy)
+        status()
+    } else Column(Modifier.padding(top = Space.s)) {
+        // First run: a compact secondary block that stays below the main action.
+        Hairline()
+        Spacer(Modifier.height(Space.m))
+        Section("Backup and restore") {
+            Muted("Already have a backup? Backup files are not encrypted, so keep them private.")
+            Spacer(Modifier.height(12.dp))
+            SecondaryButton("Restore from file", pick, icon = VaultIcons.Restore, enabled = !busy)
+            status()
+        }
     }
 
     pending?.let { b ->

@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.savings.app"
     compileSdk = 35
-    defaultConfig { applicationId = "com.savings.app"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "1.0.1" }
+    defaultConfig { applicationId = "com.savings.app"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "1.1.0" }
     // Signing values come from environment variables; nothing secret is stored in the project.
     val keystore = System.getenv("SAVINGS_KEYSTORE")
     if (keystore != null) signingConfigs.create("release") {
