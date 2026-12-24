@@ -38,7 +38,7 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
     SettingsGroup("Money") { SettingsRow(VaultIcons.Taka, "Currency", value = "BDT (৳)") }
     BackupPanel()
     SettingsGroup("About UVault") {
-        SettingsRow(VaultIcons.Info, "Version", value = "1.1.0")
+        SettingsRow(VaultIcons.Info, "Version", value = "1.2.0")
         RowRule()
         SettingsLink(VaultIcons.Person, "Developer", { showDeveloper = true })
     }
