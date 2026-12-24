@@ -191,53 +191,48 @@ fun InsightsScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory
     val best = bestStreak(days.map { it.saved })
     val month = monthOf(data.today).plusMonths(offset.toLong())
     val inMonth = data.entries.filter { monthOf(it.epochDay) == month }
-    CompactScreen("Insights", "${data.plan.type.title} · ${data.plan.status.label}") {
-        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+    Screen("Insights", "${data.plan.type.title} · ${data.plan.status.label}") {
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Muted("Total saved")
             Amount(sum.totalSaved, style = MaterialTheme.typography.displayMedium)
             ProgressLine(if (sum.totalTarget == 0L) 0f else sum.totalSaved.toFloat() / sum.totalTarget,
                 MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.surfaceVariant)
             Muted("Target ${formatMoney(sum.totalTarget)}")
         }
-        Hairline()
-        Column {
-            Label("Consistency")
-            FigureGrid(listOf("Completion" to "${sum.completionPercent}%", "Current streak" to "${sum.streak}", "Best streak" to "$best"))
-            StatRow("Average per saved day",
-                formatMoney(if (sum.savedDays == 0) 0 else sum.totalSaved / sum.savedDays))
-        }
-        Hairline()
-        Column {
+        FigureGrid(listOf(
+            "Streak" to "${sum.streak}", "Best" to "$best",
+            // Whole taka keeps the three columns uncrowded.
+            "Daily average" to formatMoney(if (sum.savedDays == 0) 0 else sum.totalSaved / sum.savedDays).substringBefore('.'),
+        ))
+        Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
             val byDay = data.entries.associate { it.epochDay to it.actualAmount }
             val bars = if (view == "Overall") data.entries.groupBy { monthOf(it.epochDay) }.values.map { m -> m.sumOf { it.actualAmount } }
                 else (data.today - (if (view == "Week") 6 else 29)..data.today).map { byDay[it] ?: 0L }
-            val max = bars.maxOrNull() ?: 0L
             PeriodSelector(view) { view = it }
-            Spacer(Modifier.height(Space.s))
-            if (max == 0L) Muted("No savings in this period.") else {
-                Muted("${if (view == "Overall") "By month" else "By day"} · highest ${formatMoney(max)}")
-                Spacer(Modifier.height(Space.s))
-                Bars(bars, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.outline,
-                    "Saved ${formatMoney(bars.sum())} in this chart", Modifier.height(80.dp))
-            }
+            if (bars.all { it == 0L }) Muted("No savings in this period.")
+            else Bars(bars, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.outlineVariant,
+                "Saved ${formatMoney(bars.sum())} in this chart", Modifier.height(96.dp))
         }
         Hairline()
         Column {
             MonthPicker(month) { offset += it }
-            StatRow("Amount saved", formatMoney(inMonth.sumOf { it.actualAmount }))
-            FigureGrid(listOf(
-                "Saved" to "${data.count(inMonth, DayStatus.SAVED)}",
-                "Pending" to "${data.count(inMonth, DayStatus.PENDING)}",
-                "Missed" to "${data.count(inMonth, DayStatus.MISSED)}",
-            ))
+            Text(formatMoney(inMonth.sumOf { it.actualAmount }), style = MaterialTheme.typography.headlineSmall)
+            Muted("${data.count(inMonth, DayStatus.SAVED)} saved, " +
+                "${data.count(inMonth, DayStatus.PENDING)} pending, " +
+                "${data.count(inMonth, DayStatus.MISSED)} missed")
         }
         Hairline()
-        Column {
-            Label("Milestones")
-            listOf(1, 7, 30, 100, 180).forEach {
-                Milestone("$it saved ${if (it == 1) "day" else "days"}", sum.savedDays, it)
+        // Only the next goal is shown; the full plan is always the last one.
+        val next = (listOf(1, 7, 30, 100, 180).filter { it < sum.totalDays } + sum.totalDays)
+            .firstOrNull { sum.savedDays < it }
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            if (next == null) Muted("All milestones reached") else {
+                Muted("Next milestone: " + if (next == sum.totalDays) "full plan" else "$next saved ${if (next == 1) "day" else "days"}")
+                ProgressLine(sum.savedDays / next.toFloat(), MaterialTheme.colorScheme.secondary,
+                    MaterialTheme.colorScheme.surfaceVariant)
+                Text("${sum.savedDays} of $next", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Milestone("Full plan", sum.savedDays, sum.totalDays)
         }
     }
 }
@@ -255,26 +250,5 @@ private fun PeriodSelector(selected: String, onSelect: (String) -> Unit) = Row(
             Text(it, style = MaterialTheme.typography.labelLarge,
                 color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun Milestone(label: String, savedDays: Int, goal: Int) {
-    // Same rule as before: each milestone is reached once saved days meet its goal.
-    val reached = savedDays >= goal
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {
-            stateDescription = if (reached) "Reached" else "Not yet reached"
-        },
-        verticalArrangement = Arrangement.spacedBy(Space.xs),
-    ) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            if (reached) Icon(VaultIcons.Check, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
-            Text(if (reached) "Reached" else "$savedDays of $goal", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (!reached) ProgressLine(savedDays / goal.toFloat(), MaterialTheme.colorScheme.secondary,
-            MaterialTheme.colorScheme.surfaceVariant)
     }
 }
