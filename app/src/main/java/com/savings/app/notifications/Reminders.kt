@@ -6,6 +6,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.work.*
 import com.savings.app.MainActivity
+import com.savings.app.R
 import com.savings.app.SavingsApp
 import com.savings.app.core.formatMoney
 import com.savings.app.database.SavingsEntry
@@ -68,7 +69,7 @@ object Reminders {
         manager.notificationChannels.filter { it.id.startsWith("daily_") && it.id != channel }
             .forEach { manager.deleteNotificationChannel(it.id) }
         manager.createNotificationChannel(
-            NotificationChannel(channel, "Daily Savings Reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            NotificationChannel(channel, "Daily reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 if (!p.sound) setSound(null, null)
                 enableVibration(p.vibrate)
             })
@@ -80,8 +81,9 @@ object Reminders {
         fun button(label: String, name: String) =
             Notification.Action.Builder(null as Icon?, label, action(c, name, e.epochDay)).build()
         manager.notify(ID, Notification.Builder(c, channel)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("SAVINGS — Daily Reminder")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF17392C.toInt())
+            .setContentTitle("UVault — Daily reminder")
             .setContentText(status)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(PendingIntent.getActivity(c, 0, open, FLAGS))

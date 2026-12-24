@@ -2,8 +2,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <application android:name=".SavingsApp" android:label="SAVINGS" android:icon="@mipmap/ic_launcher" android:theme="@style/Theme.Savings" android:supportsRtl="true" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:exported="true">
+    <application android:name=".SavingsApp" android:label="UVault" android:icon="@mipmap/ic_launcher" android:theme="@style/Theme.UVault" android:supportsRtl="true" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

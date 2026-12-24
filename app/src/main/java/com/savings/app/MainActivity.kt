@@ -35,13 +35,13 @@ class MainActivity : ComponentActivity() {
             val app = applicationContext as SavingsApp
             val blocked by app.restoreBlocked.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
-            SavingsTheme(dark) {
+            UVaultTheme(dark) {
                 if (!blocked) AppNavigation(prefs, vm)
                 else Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {
-                        Screen("Restore not finished") {
-                            Muted("SAVINGS couldn’t recover your previous data yet. Free some storage and try again. Don’t clear the app’s data or uninstall it.")
-                            PrimaryButton("Try again") { scope.launch { app.recoverRestore() } }
+                        Screen("Restore not finished", "UVault") {
+                            Muted("UVault couldn’t recover your previous data yet. Free some storage and try again. Don’t clear the app’s data or uninstall it.")
+                            PrimaryButton("Try again", { scope.launch { app.recoverRestore() } })
                         }
                     }
                 }

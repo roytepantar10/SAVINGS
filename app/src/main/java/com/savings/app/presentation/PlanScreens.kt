@@ -1,17 +1,18 @@
 package com.savings.app.presentation
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.savings.app.core.*
@@ -24,23 +25,10 @@ import java.time.format.FormatStyle
 fun formatDay(epochDay: Long): String =
     LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
 
-@Composable
-fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
-    onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(text) },
-    confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(action) } },
-    dismissButton = { TextButton(onDismiss) { Text("Go back") } },
-)
-
-@Composable
-private fun NumberField(label: String, value: String, decimal: Boolean, onChange: (String) -> Unit) = OutlinedTextField(
-    value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlanSetupScreen(type: PlanType, onBack: () -> Unit, onCreated: () -> Unit,
-                    vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen(type.title) {
+                    vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen(type.title, "New plan", onBack) {
     val current by vm.current.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val today = LocalDate.now().toEpochDay()
@@ -58,33 +46,40 @@ fun PlanSetupScreen(type: PlanType, onBack: () -> Unit, onCreated: () -> Unit,
     val problem = SavingsEngine.validate(draft, today)
     fun create(replace: Boolean) = vm.create(draft, replace, onCreated)
 
-    NumberField(if (progressive) "Starting amount (৳)" else "Daily amount (৳)", amount, true) { amount = it }
-    if (progressive) NumberField("Daily increase (৳)", increment, true) { increment = it }
-    Muted("Duration in days")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        listOf("30", "60", "90", "180", "365").forEach {
-            FilterChip(!custom && duration == it, { custom = false; duration = it }, { Text(it) })
+    FigureField(if (progressive) "Starting amount (৳)" else "Daily amount (৳)", amount, { amount = it }, true, prefix = "৳")
+    if (progressive) FigureField("Daily increase (৳)", increment, { increment = it }, true, prefix = "৳")
+
+    Section("Duration in days") {
+        FlowRow(Modifier.padding(top = Space.m), Arrangement.spacedBy(Space.s), Arrangement.spacedBy(Space.s)) {
+            listOf("30", "60", "90", "180", "365").forEach {
+                Choice(it, !custom && duration == it) { custom = false; duration = it }
+            }
+            Choice("Custom", custom) { custom = true }
         }
-        FilterChip(custom, { custom = true }, { Text("Custom") })
+        if (custom) Box(Modifier.padding(top = Space.m)) {
+            FigureField("Number of days", duration, { duration = it }, false)
+        }
     }
-    if (custom) NumberField("Number of days", duration, false) { duration = it }
-    OutlinedButton({ picking = true }) { Text("Starts ${formatDay(start)}") }
+    SecondaryButton("Starts ${formatDay(start)}", { picking = true }, icon = VaultIcons.Calendar)
 
-    if (problem == null) Panel {
-        Muted("Day 1")
-        Text(formatMoney(draft.startAmount), style = MaterialTheme.typography.headlineSmall)
-        if (progressive) Muted("Last day: ${formatMoney(SavingsEngine.amountFor(draft, draft.durationDays))}")
-        Muted("Total target")
-        Text(formatMoney(SavingsEngine.totalTarget(draft)), style = MaterialTheme.typography.headlineSmall)
-        Muted("Ends ${formatDay(start + draft.durationDays - 1)}")
+    if (problem == null) Section("Your plan") {
+        LedgerRow("Day 1", formatMoney(draft.startAmount))
+        if (progressive) LedgerRow("Last day", formatMoney(SavingsEngine.amountFor(draft, draft.durationDays)))
+        LedgerRow("Ends", formatDay(start + draft.durationDays - 1))
+        Column(Modifier.padding(top = Space.m).semantics(mergeDescendants = true) {}) {
+            Muted("Total target")
+            Amount(SavingsEngine.totalTarget(draft), style = MaterialTheme.typography.displayMedium)
+        }
     } else if (amount.isNotEmpty()) Muted(problem)
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    error?.let { ErrorNote(it) }
 
-    PrimaryButton("Start plan") {
-        if (problem != null) vm.error.value = problem
-        else if (!current.loading) { if (current.plan != null) confirming = true else create(false) }
+    Column {
+        PrimaryButton("Start plan", {
+            if (problem != null) vm.error.value = problem
+            else if (!current.loading) { if (current.plan != null) confirming = true else create(false) }
+        })
+        QuietButton("Choose a different plan", onBack, Modifier.fillMaxWidth())
     }
-    TextButton(onBack) { Text("Choose a different plan") }
 
     if (picking) {
         val state = rememberDatePickerState(initialSelectedDateMillis = start * 86_400_000)
@@ -94,22 +89,32 @@ fun PlanSetupScreen(type: PlanType, onBack: () -> Unit, onCreated: () -> Unit,
     }
     if (confirming) Confirm("Replace your current plan?",
         "Your current plan will be cancelled. Its records and savings stay in History.",
-        "Cancel it and start new", { create(true) }, { confirming = false })
+        "Cancel it and start new", { create(true) }, { confirming = false }, danger = true)
 }
 
 @Composable
 fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> Unit,
-                    vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen("Today") {
+                    vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen {
     val s by vm.current.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<PlanStatus?>(null) }
     val plan = s.plan
     val sum = s.summary
-    if (s.loading) return@Screen
+
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        VaultMark(28.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+        Spacer(Modifier.width(10.dp))
+        Text("UVault", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        plan?.let {
+            Tag(it.status.label, if (it.status == PlanStatus.PAUSED) LocalVaultColors.current.pending else MaterialTheme.colorScheme.secondary)
+        }
+    }
+    if (s.loading) { Skeleton(); return@Screen }
     if (plan == null || sum == null) {
-        Panel { Muted("You don’t have an open savings plan.") }
-        PrimaryButton("Create a plan", onNewPlan)
-        TextButton(onHistory) { Text("Plan history") }
+        EmptyState("Your vault is empty", "You don’t have an open savings plan.") {
+            PrimaryButton("Create a plan", onNewPlan, icon = VaultIcons.Plus)
+            QuietButton("Plan history", onHistory)
+        }
         return@Screen
     }
     val paused = plan.status == PlanStatus.PAUSED
@@ -117,101 +122,188 @@ fun DashboardScreen(onNewPlan: () -> Unit, onDays: () -> Unit, onHistory: () -> 
     var amount by rememberSaveable(plan.id, s.today) { mutableStateOf("") }
     var later by rememberSaveable(plan.id, s.today) { mutableStateOf(false) }
 
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-        Column(Modifier.padding(Space.l)) {
-            Text("Today’s saving target")
-            Text(day?.let { formatMoney(it.scheduled) } ?: "—", style = MaterialTheme.typography.displayLarge)
+    VaultHero(sum)
+
+    Slip {
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Eyebrow("Today’s saving target")
+            if (day != null) Amount(day.scheduled, style = MaterialTheme.typography.displayLarge)
+            else Text("—", style = MaterialTheme.typography.displayLarge)
             AnimatedContent(when {
-                day?.saved == true -> "✓ Saved ${formatMoney(day.actual)}"
+                day?.saved == true -> "Saved ${formatMoney(day.actual)}"
                 paused -> "Plan paused"
                 day != null -> "Day ${day.number} · Not yet saved"
                 s.today < s.days.first().epochDay -> "Starts ${formatDay(s.days.first().epochDay)}"
                 else -> "Schedule ended. Catch up on missed days or complete the plan."
-            }, label = "status") { Text(it) }
-        }
-    }
-    if (day != null && !day.saved) {
-        Text("Did you save today?", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(amount, { amount = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Amount, if different (৳)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        var saving by remember(plan.id, day.number) { mutableStateOf(false) }
-        LaunchedEffect(error) { if (error != null) saving = false }
-        PrimaryButton("Yes") {
-            val value = if (amount.isBlank()) day.scheduled else parseTaka(amount) ?: 0
-            if (!saving) {
-                saving = value > 0
-                vm.save(plan.id, day.number, value)
+            }, label = "status") {
+                Row(Modifier.padding(top = Space.xs), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    if (it.startsWith("Saved")) Icon(VaultIcons.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
+                    Muted(it)
+                }
             }
         }
-        OutlinedButton({ later = true }, Modifier.fillMaxWidth()) { Text("Not yet") }
-        if (later) Muted("No problem. Today stays pending and you can mark it later.")
-    }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-    Panel {
-        Muted("Total saved")
-        AnimatedContent(sum.totalSaved, label = "total") {
-            Text(formatMoney(it), style = MaterialTheme.typography.displaySmall)
+        if (day != null && !day.saved) {
+            Hairline()
+            Text("Did you save today?", style = MaterialTheme.typography.titleMedium)
+            FigureField("Amount, if different (৳)", amount, { amount = it }, true, prefix = "৳",
+                placeholder = formatMoney(day.scheduled).removePrefix("৳"))
+            var saving by remember(plan.id, day.number) { mutableStateOf(false) }
+            LaunchedEffect(error) { if (error != null) saving = false }
+            PrimaryButton("Yes", {
+                val value = if (amount.isBlank()) day.scheduled else parseTaka(amount) ?: 0
+                if (!saving) {
+                    saving = value > 0
+                    vm.save(plan.id, day.number, value)
+                }
+            }, icon = VaultIcons.Check)
+            SecondaryButton("Not yet", { later = true })
+            if (later) Muted("No problem. Today stays pending and you can mark it later.")
         }
-        Progress(androidx.compose.animation.core.animateFloatAsState(sum.savedDays / sum.totalDays.toFloat(), label = "progress").value)
-        Muted("${sum.completionPercent}% of your ${sum.totalDays} days completed")
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        Stat("Total target", formatMoney(sum.totalTarget), Modifier.weight(1f))
-        Stat("Remaining", formatMoney(sum.remaining), Modifier.weight(1f))
-    }
-    Stat("Current plan", plan.type.title)
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        Stat("Done", "${sum.savedDays}", Modifier.weight(1f))
-        Stat("Left", "${sum.remainingDays}", Modifier.weight(1f))
-        Stat("Streak", "${sum.streak}", Modifier.weight(1f))
-    }
+    error?.let { ErrorNote(it) }
+
+    Timeline(plan, s.days, s.today)
+
     val statuses = s.days.map { SavingsEngine.statusOf(it, s.today, plan.pausedFromEpochDay) }
-    Panel {
-        Muted("${statuses.count { it == DayStatus.PENDING }} pending · ${statuses.count { it == DayStatus.MISSED }} missed · Best streak ${bestStreak(s.days.map { it.saved })}")
-        Muted("${formatDay(s.days.first().epochDay)} to ${formatDay(s.days.last().epochDay)} · ${plan.durationDays} days")
-        Muted(if (plan.type == PlanType.FIXED) "${formatMoney(plan.startAmount)} a day"
-            else "Starts at ${formatMoney(plan.startAmount)}, rises ${formatMoney(plan.dailyIncrease)} a day")
+    Section("Figures") {
+        FigureGrid(listOf(
+            "Done" to "${sum.savedDays}", "Left" to "${sum.remainingDays}", "Streak" to "${sum.streak}",
+            "Pending" to "${statuses.count { it == DayStatus.PENDING }}",
+            "Missed" to "${statuses.count { it == DayStatus.MISSED }}",
+            "Best streak" to "${bestStreak(s.days.map { it.saved })}",
+        ))
     }
-    PrimaryButton("All days", onDays)
-    OutlinedButton({ if (paused) vm.resume(plan.id) else vm.pause(plan.id) }, Modifier.fillMaxWidth()) {
-        Text(if (paused) "Resume plan" else "Pause plan")
-    }
-    Row {
-        TextButton({ pending = PlanStatus.COMPLETED }) { Text("Complete") }
-        TextButton({ pending = PlanStatus.CANCELLED }) { Text("Cancel plan") }
-    }
-    Row {
-        TextButton(onHistory) { Text("History") }
-        TextButton(onNewPlan) { Text("New plan") }
+    Section("Current plan") {
+        Column(Modifier.padding(vertical = Space.m), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(plan.type.title, style = MaterialTheme.typography.titleLarge)
+            Muted(if (plan.type == PlanType.FIXED) "${formatMoney(plan.startAmount)} a day"
+                else "Starts at ${formatMoney(plan.startAmount)}, rises ${formatMoney(plan.dailyIncrease)} a day")
+            Muted("${formatDay(s.days.first().epochDay)} to ${formatDay(s.days.last().epochDay)} · ${plan.durationDays} days")
+        }
+        Hairline()
+        ActionRow(VaultIcons.List, "All days", onDays)
+        ActionRow(if (paused) VaultIcons.Play else VaultIcons.Pause, if (paused) "Resume plan" else "Pause plan",
+            { if (paused) vm.resume(plan.id) else vm.pause(plan.id) })
+        ActionRow(VaultIcons.History, "History", onHistory)
+        ActionRow(VaultIcons.Plus, "New plan", onNewPlan)
+        ActionRow(VaultIcons.Check, "Complete", { pending = PlanStatus.COMPLETED })
+        ActionRow(VaultIcons.Close, "Cancel plan", { pending = PlanStatus.CANCELLED }, danger = true)
     }
     pending?.let { result ->
         Confirm(if (result == PlanStatus.COMPLETED) "Complete this plan?" else "Cancel this plan?",
             "${sum.remainingDays} days are unsaved. A closed plan can’t be reopened; it stays in History.",
             if (result == PlanStatus.COMPLETED) "Complete plan" else "Cancel plan",
-            { vm.close(plan.id, result) }, { pending = null })
+            { vm.close(plan.id, result) }, { pending = null }, danger = result == PlanStatus.CANCELLED)
     }
 }
 
+/** The forest "vault" block: what's in it, how far along, what remains. */
 @Composable
-fun DaysScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) {
+private fun VaultHero(sum: Summary) {
+    val colors = LocalVaultColors.current
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, color = colors.vault, contentColor = colors.onVault) {
+        Column(Modifier.padding(Space.gutter), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 290.dp || largeText
+                val total: @Composable (Modifier) -> Unit = { modifier ->
+                    Column(modifier.semantics(mergeDescendants = true) {}) {
+                        Eyebrow("Total saved", colors.vaultAccent)
+                        AnimatedContent(sum.totalSaved, label = "total") {
+                            Amount(it, style = MaterialTheme.typography.displayMedium)
+                        }
+                        Text("${sum.savedDays} of ${sum.totalDays} days", color = colors.onVaultMuted,
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                val dial: @Composable () -> Unit = {
+                    VaultDial(sum.savedDays / sum.totalDays.toFloat(),
+                        "${sum.completionPercent}% of your ${sum.totalDays} days completed",
+                        Modifier.size(116.dp), colors.vaultAccent, colors.vaultTrack) {
+                        Text("${sum.completionPercent}%", style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+                if (stacked) Column(verticalArrangement = Arrangement.spacedBy(Space.m)) { dial(); total(Modifier.fillMaxWidth()) }
+                else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+                    total(Modifier.weight(1f)); dial()
+                }
+            }
+            Hairline(colors.vaultTrack)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.m)) {
+                listOf("Remaining" to sum.remaining, "Total target" to sum.totalTarget).forEach { (label, value) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                        Text(label, color = colors.onVaultMuted, style = MaterialTheme.typography.bodySmall)
+                        Amount(value, style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Where today sits in the schedule, with the week around it. */
+@Composable
+private fun Timeline(plan: com.savings.app.database.SavingsPlan, days: List<ScheduledDay>, today: Long) = Section("Timeline") {
+    val from = plan.pausedFromEpochDay
+    val first = days.first().epochDay
+    val last = days.last().epochDay
+    val reached = days.count { it.epochDay <= today && (from == null || it.epochDay < from || it.saved) }
+    val remaining = when {
+        plan.status == PlanStatus.PAUSED -> "End date moves when you resume"
+        today < first -> "Starts in ${dayCount(first - today)}"
+        today < last -> "${dayCount(last - today)} to go"
+        today == last -> "Ends today"
+        else -> "Schedule ended"
+    }
+    Column(Modifier.padding(vertical = Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("Day $reached of ${days.size}", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        }
+        Column {
+            Muted(remaining)
+            Muted("Ends ${formatDay(last)}")
+        }
+        val byDate = days.associateBy { it.epochDay }
+        val centre = today.coerceIn(first, last)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.xs)) {
+            (centre - 3..centre + 3).forEach { date ->
+                val status = byDate[date]?.let { SavingsEngine.statusOf(it, today, from) }
+                val local = LocalDate.ofEpochDay(date)
+                DayTile(local.format(weekday), local.dayOfMonth, status, date == today, Modifier.weight(1f)
+                    .clearAndSetSemantics { contentDescription = "${formatDay(date)}, ${status?.label ?: "Not scheduled"}" })
+            }
+        }
+    }
+    Hairline()
+}
+
+private val weekday = DateTimeFormatter.ofPattern("EEEEE")
+private fun dayCount(n: Long) = if (n == 1L) "1 day" else "$n days"
+
+@Composable
+fun DaysScreen(onBack: () -> Unit, vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) {
     val s by vm.current.collectAsStateWithLifecycle()
     var chosen by remember { mutableStateOf<ScheduledDay?>(null) }
     val plan = s.plan
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        item { Text("All days", style = MaterialTheme.typography.headlineMedium) }
-        if (plan != null) items(s.days, key = { it.number }) { day ->
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+        LazyColumn(Modifier.widthIn(max = Dimens.maxWidth).fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Space.gutter, vertical = Space.m)) {
+            item { PageHeader("All days", plan?.type?.title, onBack); Spacer(Modifier.height(Space.m)); Hairline() }
+            if (plan != null) items(s.days, key = { it.number }) { day ->
+                val status = SavingsEngine.statusOf(day, s.today, plan.pausedFromEpochDay)
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {},
+                    Arrangement.spacedBy(Space.m), Alignment.CenterVertically) {
+                    Text("${day.number}", Modifier.widthIn(min = 44.dp), style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)) {
-                        Text("Day ${day.number} · ${formatMoney(if (day.saved) day.actual else day.scheduled)}")
-                        Muted("${formatDay(day.epochDay)} · ${SavingsEngine.statusOf(day, s.today, plan.pausedFromEpochDay).label}")
+                        Amount(if (day.saved) day.actual else day.scheduled, style = MaterialTheme.typography.titleLarge)
+                        Muted(formatDay(day.epochDay))
+                        StatusLabel(status)
                     }
                     if (SavingsEngine.canSave(day, s.today, plan.pausedFromEpochDay))
-                        TextButton({ chosen = day }) { Text("Mark saved") }
+                        QuietButton("Mark saved", { chosen = day })
                 }
+                Hairline()
             }
         }
     }
@@ -222,30 +314,47 @@ fun DaysScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) {
 }
 
 @Composable
-fun HistoryScreen(vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) = Screen("Plan history") {
-    val all by vm.history.collectAsStateWithLifecycle()
-    val past = all.filter { it.first.openSlot == null }
-    if (past.isEmpty()) Muted("Completed and cancelled plans will appear here.")
-    var open by remember { mutableStateOf<Long?>(null) }
-    open?.let { id ->
-        val list by remember(id) { vm.entriesOf(id) }.collectAsStateWithLifecycle(emptyList())
-        AlertDialog({ open = null }, confirmButton = { TextButton({ open = null }) { Text("Close") } },
-            title = { Text("Savings history") },
-            text = {
-                LazyColumn { items(list, key = { it.dayNumber }) {
-                    Text("${formatDay(it.epochDay)} · " + if (it.status == DayStatus.SAVED) "Saved ${formatMoney(it.actualAmount)}" else "Not saved")
-                } }
-            })
-    }
-    past.forEach { (plan, saved) ->
-        key(plan.id) {
-            val end by remember(plan.id) { vm.endDay(plan.id) }.collectAsStateWithLifecycle(null)
-            Panel {
-                Text("${plan.type.title} · ${plan.status.label}", style = MaterialTheme.typography.titleMedium)
-                Muted("${formatDay(plan.startEpochDay)} to ${formatDay(end ?: (plan.startEpochDay + plan.durationDays - 1))}")
-                Muted("Saved ${formatMoney(saved)} of ${formatMoney(plan.totalTarget)}")
-                TextButton({ open = plan.id }) { Text("View days") }
+fun HistoryScreen(onBack: () -> Unit, vm: PlanViewModel = viewModel(factory = PlanViewModel.Factory)) =
+    Screen("Plan history", "Archive", onBack) {
+        val all by vm.history.collectAsStateWithLifecycle()
+        val past = all.filter { it.first.openSlot == null }
+        if (past.isEmpty()) EmptyState("Nothing archived yet", "Completed and cancelled plans will appear here.") {}
+        var open by remember { mutableStateOf<Long?>(null) }
+        open?.let { id ->
+            val list by remember(id) { vm.entriesOf(id) }.collectAsStateWithLifecycle(emptyList())
+            VaultSheet("Savings history", { open = null }) { close ->
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(list, key = { it.dayNumber }) {
+                        Column {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {}) {
+                                Muted(formatDay(it.epochDay), Modifier.weight(1f))
+                                Text(if (it.status == DayStatus.SAVED) "Saved ${formatMoney(it.actualAmount)}" else "Not saved",
+                                    style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+                            }
+                            Hairline()
+                        }
+                    }
+                }
+                QuietButton("Close", { close {} }, Modifier.fillMaxWidth())
+            }
+        }
+        if (past.isNotEmpty()) Column {
+            Hairline()
+            past.forEach { (plan, saved) ->
+                key(plan.id) {
+                    val end by remember(plan.id) { vm.endDay(plan.id) }.collectAsStateWithLifecycle(null)
+                    Column(Modifier.padding(top = Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                        Tag(plan.status.label, if (plan.status == PlanStatus.COMPLETED) MaterialTheme.colorScheme.secondary
+                            else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(plan.type.title, style = MaterialTheme.typography.titleLarge)
+                        Muted("${formatDay(plan.startEpochDay)} to ${formatDay(end ?: (plan.startEpochDay + plan.durationDays - 1))}")
+                        ProgressLine(if (plan.totalTarget == 0L) 0f else saved.toFloat() / plan.totalTarget,
+                            MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.surfaceVariant)
+                        Muted("Saved ${formatMoney(saved)} of ${formatMoney(plan.totalTarget)}")
+                        QuietButton("View days", { open = plan.id })
+                        Hairline()
+                    }
+                }
             }
         }
     }
-}

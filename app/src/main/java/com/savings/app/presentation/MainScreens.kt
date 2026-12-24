@@ -1,43 +1,29 @@
 package com.savings.app.presentation
 
-import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.savings.app.core.formatMoney
 import com.savings.app.designsystem.*
 import com.savings.app.domain.*
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onReminder: (Boolean) -> Unit) = Screen("Settings") {
-    Panel {
-        Text("Appearance", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            ThemeMode.entries.forEach { FilterChip(prefs.theme == it, { onTheme(it) }, { Text(it.label) }) }
-        }
+    Section("Appearance") {
+        Spacer(Modifier.height(Space.m))
+        Segmented(ThemeMode.entries, prefs.theme, { it.label }, onTheme)
     }
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Daily reminder", style = MaterialTheme.typography.titleMedium)
-                Muted("Reminds you while a plan is active.")
-            }
-            Switch(prefs.reminderOn, rememberReminderToggle(onReminder))
-        }
+    Section("Reminders") {
+        SwitchRow("Daily reminder", prefs.reminderOn, "Reminds you while a plan is active.", rememberReminderToggle(onReminder))
+        ReminderOptions(prefs)
     }
-    ReminderOptions(prefs)
-    Stat("Currency", "BDT (৳)")
+    Section("Money") { LedgerRow("Currency", "BDT (৳)") }
     BackupPanel()
-    Panel { Text("About SAVINGS"); Muted("Version 1.0.0. Offline, no accounts, no ads.") }
+    Section("About UVault") {
+        Row(Modifier.padding(vertical = Space.m), Arrangement.spacedBy(Space.m)) {
+            VaultMark(36.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+            Muted("Version 1.0.1. Offline, no accounts, no ads.", Modifier.weight(1f))
+        }
+    }
 }

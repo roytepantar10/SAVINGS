@@ -7,8 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.savings.app.SavingsApp
 import com.savings.app.core.formatMoney
@@ -55,12 +57,14 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
         if (uri != null) run("Couldn’t read that file.") { pending = manager.read(uri) }
     }
 
-    Panel {
-        Text("Backup and restore", style = MaterialTheme.typography.titleMedium)
-        Muted("The backup file is not encrypted. Keep it somewhere private.")
-        if (canExport) OutlinedButton({ create.launch("savings-backup-${LocalDate.now()}.json") }, enabled = !busy) { Text("Export backup") }
-        OutlinedButton({ open.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Restore from file") }
-        message?.let { Muted(it) }
+    Section("Backup and restore") {
+        Muted("The backup file is not encrypted. Keep it somewhere private.", Modifier.padding(vertical = 12.dp))
+        Hairline()
+        if (canExport) ActionRow(VaultIcons.Export, "Export backup",
+            { create.launch("uvault-backup-${LocalDate.now()}.json") }, enabled = !busy)
+        ActionRow(VaultIcons.Restore, "Restore from file", { open.launch(arrayOf("*/*")) }, enabled = !busy)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = Space.s))
+        message?.let { Muted(it, Modifier.padding(top = Space.s)) }
     }
 
     pending?.let { b ->
@@ -79,6 +83,6 @@ fun BackupPanel(canExport: Boolean = true, onRestored: () -> Unit = {}) {
                     ) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else onRestored()
                 }
             },
-            { pending = null })
+            { pending = null }, danger = true)
     }
 }

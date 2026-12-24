@@ -73,7 +73,7 @@ class BackupManager(private val app: SavingsApp) {
             buffer.toString("UTF-8")
         }
         try { decode(JSONObject(text)) }
-        catch (e: org.json.JSONException) { throw IllegalArgumentException("This isn’t a valid SAVINGS backup.") }
+        catch (e: org.json.JSONException) { throw IllegalArgumentException("This isn’t a valid UVault backup.") }
         catch (e: IllegalArgumentException) {
             if (e.message?.startsWith("No enum constant") == true) throw IllegalArgumentException("The backup is damaged or was edited.")
             throw e
@@ -159,9 +159,9 @@ class BackupManager(private val app: SavingsApp) {
     }
 
     private fun parse(j: JSONObject): Backup {
-        require(j.optString("format") == FORMAT) { "This isn’t a SAVINGS backup." }
+        require(j.optString("format") == FORMAT) { "This isn’t a UVault backup." }
         val version = j.getInt("schemaVersion")
-        require(version <= SCHEMA) { "This backup is from a newer SAVINGS. Update the app first." }
+        require(version <= SCHEMA) { "This backup is from a newer UVault. Update the app first." }
         require(version == SCHEMA) { "Unsupported backup version." }
         val plans = j.list("plans") {
             SavingsPlan(it.getLong("id"), PlanType.valueOf(it.getString("type")), it.getLong("startAmount"),

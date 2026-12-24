@@ -1,67 +1,108 @@
 package com.savings.app.navigation
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.*
+import com.savings.app.designsystem.*
 import com.savings.app.domain.*
 import com.savings.app.presentation.*
 
 private val tabs = listOf(
-    Triple("home", "Home", Icons.Default.Home), Triple("calendar", "Calendar", Icons.Default.DateRange),
-    Triple("insights", "Insights", Icons.Default.Info), Triple("settings", "Settings", Icons.Default.Settings),
+    Triple("home", "Vault", VaultIcons.Home), Triple("calendar", "Calendar", VaultIcons.Calendar),
+    Triple("insights", "Insights", VaultIcons.Insights), Triple("settings", "Settings", VaultIcons.Settings),
 )
+private val tabRoutes = tabs.map { it.first }.toSet()
+
+/** Tabs and launch screens cross-fade; drilling down slides a short way. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isLateral(): Boolean {
+    val flat = tabRoutes + "splash"
+    return initialState.destination.route in flat && targetState.destination.route in flat
+}
 
 @Composable
 fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
     val nav = rememberNavController()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     fun replaceAll(to: String) = nav.navigate(to) { popUpTo(nav.graph.id) { inclusive = true } }
+    // Ignores a second tap that lands while the screen is already leaving.
+    fun back(from: NavBackStackEntry) { if (from.lifecycle.currentState == Lifecycle.State.RESUMED) nav.popBackStack() }
 
-    Scaffold(bottomBar = {
-        if (tabs.any { it.first == route }) NavigationBar {
-            tabs.forEach { (id, label, icon) ->
-                NavigationBarItem(
-                    selected = route == id,
-                    onClick = {
-                        nav.navigate(id) {
-                            popUpTo("home") { saveState = true }
-                            launchSingleTop = true; restoreState = true
-                        }
-                    },
-                    icon = { Icon(if (route == id) icon else when (id) {
-                        "home" -> Icons.Outlined.Home; "calendar" -> Icons.Outlined.DateRange
-                        "insights" -> Icons.Outlined.Info; else -> Icons.Outlined.Settings
-                    }, null) }, label = { Text(label) },
-                )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (route in tabRoutes) TabBar(route) { id ->
+                nav.navigate(id) {
+                    popUpTo("home") { saveState = true }
+                    launchSingleTop = true; restoreState = true
+                }
             }
-        }
-    }) { padding ->
-        NavHost(nav, "splash", Modifier.padding(padding),
-            enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) },
-            popEnterTransition = { fadeIn(tween(180)) }, popExitTransition = { fadeOut(tween(120)) }) {
+        },
+    ) { padding ->
+        NavHost(
+            nav, "splash", Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
+            enterTransition = {
+                if (isLateral()) fadeIn(tween(180)) else fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 12 }
+            },
+            exitTransition = { fadeOut(tween(120)) },
+            popEnterTransition = { fadeIn(tween(180)) },
+            popExitTransition = {
+                if (isLateral()) fadeOut(tween(120)) else fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { it / 12 }
+            },
+        ) {
             composable("splash") { SplashScreen(ready = prefs != null) { replaceAll(if (prefs?.onboarded == true) "home" else "welcome") } }
             composable("welcome") { WelcomeScreen(onRestored = { replaceAll("home") }) { nav.navigate("plans") } }
-            composable("plans") { PlanSelectionScreen { nav.navigate("setup/${it.name}") } }
+            composable("plans") { entry -> PlanSelectionScreen(onBack = { back(entry) }) { nav.navigate("setup/${it.name}") } }
             composable("setup/{type}") { entry ->
                 val type = PlanType.valueOf(entry.arguments?.getString("type") ?: PlanType.FIXED.name)
-                PlanSetupScreen(type, onBack = { nav.popBackStack() }, onCreated = { vm.completeOnboarding(); replaceAll("home") })
+                PlanSetupScreen(type, onBack = { back(entry) }, onCreated = { vm.completeOnboarding(); replaceAll("home") })
             }
             composable("home") {
                 DashboardScreen({ nav.navigate("plans") }, { nav.navigate("days") }, { nav.navigate("history") })
             }
-            composable("days") { DaysScreen() }
-            composable("history") { HistoryScreen() }
+            composable("days") { entry -> DaysScreen(onBack = { back(entry) }) }
+            composable("history") { entry -> HistoryScreen(onBack = { back(entry) }) }
             composable("calendar") { CalendarScreen { nav.navigate("plans") } }
             composable("insights") { InsightsScreen { nav.navigate("plans") } }
             composable("settings") { if (prefs != null) SettingsScreen(prefs, vm::setTheme, vm::setReminder) }
+        }
+    }
+}
+
+/** A compact ruled bar. The selected tab gets a short marker on the rule. */
+@Composable
+private fun TabBar(route: String?, onSelect: (String) -> Unit) = Surface(color = MaterialTheme.colorScheme.background) {
+    Column(Modifier.navigationBarsPadding()) {
+        Hairline()
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.Center) {
+            tabs.forEach { (id, label, icon) ->
+                val on = route == id
+                val tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val marker by animateDpAsState(if (on) 24.dp else 0.dp, tween(180), label = "marker")
+                Column(
+                    Modifier.weight(1f).selectable(on, role = Role.Tab) { onSelect(id) }.heightIn(min = 60.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.width(marker).height(3.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                    Spacer(Modifier.height(7.dp))
+                    Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                    Text(label, color = tint, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
         }
     }
 }

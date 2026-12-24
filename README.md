@@ -1,4 +1,4 @@
-# SAVINGS
+# UVault
 Open this folder in Android Studio (Ladybug or newer, JDK 17), let Gradle sync, then Run.
 The Gradle wrapper is not included; use Gradle 8.9 or newer.
 
@@ -22,3 +22,9 @@ plan history, daily reminder, themes, and unencrypted JSON backup and restore.
 ## Backup and restore
 A backup is validated in full before anything changes. The previous database and settings are written
 to a recovery file first; a failed restore rolls back at once, an interrupted one at the next start.
+
+## Design system
+`designsystem/` holds everything visual: `Theme.kt` (light and dark colors, type, shapes), `Components.kt`,
+`Visuals.kt` (mark, progress dial, charts) and `VaultIcons.kt`. The device serif is used for headings
+and amounts; no fonts are bundled. The package ID, database name and backup format keep their original
+`savings` identifiers so existing installs and backup files still work.
