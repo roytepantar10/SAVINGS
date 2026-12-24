@@ -3,6 +3,9 @@ package com.savings.app.presentation
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.savings.app.notifications.Reminders
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -22,6 +25,25 @@ import kotlinx.coroutines.launch
 fun rememberReminderToggle(save: (Boolean) -> Unit): (Boolean) -> Unit {
     val ask = rememberLauncherForActivityResult(RequestPermission()) { save(it) }
     return { on -> if (on && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else save(on) }
+}
+
+/** The reminder starts on, so Android 13+ must be asked for notification permission once. */
+@Composable
+fun AskReminderPermission(reminderOn: Boolean, save: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        if (!granted) save(false) else scope.launch { Reminders.sync(context.applicationContext) }
+    }
+    LaunchedEffect(reminderOn) {
+        if (reminderOn && !asked && Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            asked = true
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

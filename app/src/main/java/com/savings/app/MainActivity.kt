@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
             val app = applicationContext as SavingsApp
             val blocked by app.restoreBlocked.collectAsStateWithLifecycle()
             val scope = rememberCoroutineScope()
-            UVaultTheme(dark, prefs?.colorTheme ?: ColorTheme.FOREST, prefs?.font ?: AppFont.PLEX) {
+            UVaultTheme(dark, prefs?.colorTheme ?: ColorTheme.OCEAN, prefs?.font ?: AppFont.DEFAULT) {
                 if (!blocked) AppNavigation(prefs, vm)
                 else Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding()) {

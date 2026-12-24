@@ -40,7 +40,6 @@ fun SettingsScreen(prefs: UserPreferences, onTheme: (ThemeMode) -> Unit, onRemin
         }
         SettingsNote("Sent while a plan is active. Battery saving or force stop can delay reminders.")
     }
-    SettingsGroup("Money") { SettingsRow(VaultIcons.Taka, "Currency", value = "BDT (৳)") }
     BackupPanel()
     SettingsGroup("About UVault") {
         SettingsRow(VaultIcons.Info, "Version", value = "1.2.0")

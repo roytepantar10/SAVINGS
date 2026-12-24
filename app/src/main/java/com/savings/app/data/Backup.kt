@@ -183,8 +183,8 @@ class BackupManager(private val app: SavingsApp) {
         val s = j.getJSONObject("settings")
         val prefs = UserPreferences(ThemeMode.valueOf(s.getString("theme")), s.getBoolean("onboarded"),
             s.getBoolean("reminderOn"), s.getInt("hour"), s.getInt("minute"), s.getBoolean("sound"), s.getBoolean("vibrate"),
-            ColorTheme.entries.firstOrNull { it.name == s.optString("colorTheme") } ?: ColorTheme.FOREST,
-            AppFont.entries.firstOrNull { it.name == s.optString("font") } ?: AppFont.PLEX)
+            ColorTheme.entries.firstOrNull { it.name == s.optString("colorTheme") } ?: ColorTheme.OCEAN,
+            AppFont.entries.firstOrNull { it.name == s.optString("font") } ?: AppFont.DEFAULT)
 
         return Backup(j.getString("exportedAt"), plans, entries, pauses, reminder, prefs)
     }

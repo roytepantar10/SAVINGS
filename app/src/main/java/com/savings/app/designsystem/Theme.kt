@@ -126,7 +126,7 @@ private val ColorTheme.tone get() = when (this) {
 val ColorTheme.swatch: Color get() = Color(tone?.deep ?: 0xFF17392C)
 
 @Composable
-fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.FOREST, font: AppFont = AppFont.PLEX,
+fun UVaultTheme(dark: Boolean, color: ColorTheme = ColorTheme.OCEAN, font: AppFont = AppFont.DEFAULT,
                 content: @Composable () -> Unit) {
     val base = if (dark) Dark else Light
     val baseVault = if (dark) DarkVault else LightVault

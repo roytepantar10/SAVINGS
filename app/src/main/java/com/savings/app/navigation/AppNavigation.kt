@@ -72,6 +72,7 @@ fun AppNavigation(prefs: UserPreferences?, vm: AppViewModel) {
                 PlanSetupScreen(type, onBack = { back(entry) }, onCreated = { vm.completeOnboarding(); replaceAll("home") })
             }
             composable("home") {
+                if (prefs != null) AskReminderPermission(prefs.reminderOn, vm::setReminder)
                 DashboardScreen({ nav.navigate("plans") }, { nav.navigate("days") }, { nav.navigate("history") })
             }
             composable("days") { entry -> DaysScreen(onBack = { back(entry) }) }
